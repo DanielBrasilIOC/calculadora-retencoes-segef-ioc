@@ -12,6 +12,9 @@ on:
   pull_request:
     paths:
       - "backend/cbs-gateway/**"
+      - "backend/rtc-adapter/**"
+      - "backend/rtc-engine/**"
+      - "index.html"
       - ".github/workflows/test-cbs-gateway.yml"
 
 jobs:
