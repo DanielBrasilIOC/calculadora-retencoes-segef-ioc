@@ -2,7 +2,7 @@
 
 ## Objetivo
 
-Disponibilizar uma cópia temporária da interface da calculadora para teste individual, sem publicar no Dashboard Financeiro, sem mesclar o PR #1 e sem disponibilizar um site público.
+Disponibilizar uma cópia temporária e tecnicamente separada da interface da calculadora para teste individual, sem publicar no Dashboard Financeiro e sem mesclar o PR #1.
 
 ## Como o pacote é produzido
 
@@ -11,8 +11,9 @@ O workflow `.github/workflows/preview-interface-homologacao.yml` valida a págin
 - Execução automática quando arquivos da interface são alterados no PR #1.
 - Também admite execução manual pelo GitHub Actions.
 - O artefato fica disponível por 14 dias.
-- O download exige acesso autenticado ao repositório GitHub.
 - O workflow não faz deploy, não publica Pages, não cria recursos pagos e não inicia serviços externos.
+
+**Atenção ao acesso:** o repositório atual é público. Portanto, o artefato não é privado nem oferece controle de acesso individual; o conteúdo pode ser acessível a quem tenha acesso ao repositório. O download pela interface do GitHub pode exigir sessão autenticada, mas isso não transforma o artefato em recurso privado.
 
 ## Como executar localmente
 
@@ -27,9 +28,11 @@ O servidor HTTP local é necessário para que os módulos JavaScript, PDF.js e O
 
 ## Limites desta etapa
 
-Este pacote é uma prévia protegida pelo controle de acesso do GitHub, não um endereço público permanente. GitHub Pages é hospedagem pública para este repositório e não oferece, por si só, controle de acesso individual. Por isso, não será habilitado sem uma decisão explícita de tornar a interface acessível publicamente.
+Este pacote é uma prévia temporária, não um endereço público permanente. GitHub Pages é hospedagem pública para este repositório e não oferece, por si só, controle de acesso individual. Por isso, não será habilitado sem decisão explícita de tornar a interface acessível publicamente.
 
 A interface não recebe configuração de endpoint produtivo. Os módulos CBS e RTC dependem de gateway, autenticação, CORS e infraestrutura de homologação próprios. O pacote não contém credenciais e não habilita chamadas à Receita Federal.
+
+Para um ambiente realmente privado e exclusivo, será necessário usar repositório privado ou uma camada de autenticação própria antes da hospedagem. Não alterei a visibilidade do repositório.
 
 ## Cuidados de teste
 
