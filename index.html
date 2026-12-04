@@ -131,6 +131,7 @@ footer{text-align:center;padding:22px;color:var(--muted);font-size:12px}
 <p class="note">O cálculo aritmético local foi desativado. Para o regime regular, os dados são enviados ao motor oficial da Receita Federal por meio do gateway institucional autenticado. O retorno deve ser conferido item a item, inclusive estados, alertas e memória de cálculo. Este motor não atende automaticamente o Simples Nacional.</p>
 <div class="grid">
   <div><label for="dataOperacaoRtc">Data e hora do fato gerador</label><input id="dataOperacaoRtc" type="datetime-local" value="2027-01-01T00:00"></div>
+  <div><label for="cnpjBaseRtc">CNPJ-base do fornecedor (8 dígitos)</label><input id="cnpjBaseRtc" inputmode="numeric" maxlength="8" placeholder="CNPJ-base autorizado"></div>
   <div><label for="regimeRtc">Regime do fornecedor</label><select id="regimeRtc"><option value="">Selecione</option><option value="regular">Regime regular</option><option value="simples">Simples Nacional</option><option value="imune">Imune / isento / hipótese específica</option><option value="nao-identificado">Não identificado</option></select></div>
   <div><label for="naturezaRtc">Natureza da operação</label><select id="naturezaRtc"><option value="">Selecione</option><option value="bem">Fornecimento de bens</option><option value="servico">Prestação de serviços</option></select></div>
   <div><label for="municipioRtc">Código IBGE do município (7 dígitos)</label><input id="municipioRtc" inputmode="numeric" maxlength="7" placeholder="Ex.: 3304557"></div>
@@ -505,6 +506,7 @@ async function calcularReforma(){
   while(gateway.endsWith('/'))gateway=gateway.slice(0,-1);
   const data=el('dataOperacaoRtc').value;
   const regime=el('regimeRtc').value;
+  const cnpjBase=(el('cnpjBaseRtc').value||'').trim();
   const natureza=el('naturezaRtc').value;
   const municipio=(el('municipioRtc').value||'').trim();
   const uf=(el('ufRtc').value||'').trim().toUpperCase();
@@ -515,6 +517,7 @@ async function calcularReforma(){
   const digits=value=>value.length>0&&[...value].every(ch=>ch>='0'&&ch<='9');
   if(!gateway.startsWith('https://')){setStatus('Informe o endereço HTTPS do gateway institucional no módulo de Apuração Assistida CBS.');return;}
   if(!data||!regime||!natureza){setStatus('Informe data/hora, regime do fornecedor e natureza da operação.');return;}
+  if(cnpjBase.length!==8||!digits(cnpjBase)){setStatus('Informe um CNPJ-base autorizado com exatamente 8 dígitos.');return;}
   if(regime!=='regular'){setStatus('Este endpoint atende somente ao regime regular. O Simples Nacional exige o motor oficial específico; outras hipóteses precisam de análise própria. Nenhum cálculo foi executado.');return;}
   if(municipio.length!==7||!digits(municipio)||uf.length!==2||![...uf].every(ch=>ch>='A'&&ch<='Z')){setStatus('Informe o código IBGE de 7 dígitos e a UF do município da operação.');return;}
   if(cst.length!==3||!digits(cst)||cClassTrib.length!==6||!digits(cClassTrib)){setStatus('Informe CST com 3 dígitos e cClassTrib com 6 dígitos, conforme as tabelas vigentes.');return;}
@@ -541,7 +544,7 @@ async function calcularReforma(){
       method:'POST',
       credentials:'include',
       headers:{'Accept':'application/json','Content-Type':'application/json'},
-      body:JSON.stringify(operation)
+      body:JSON.stringify({cnpjBase,operation})
     });
     const payload=await response.json().catch(()=>({}));
     if(!response.ok)throw new Error(payload.message||payload.error||('Erro HTTP '+response.status));
