@@ -18,7 +18,7 @@ Variáveis:
 - ACCESS_AUD
 - ALLOWED_CNPJ_BASES — bases de 8 dígitos separadas por vírgula.
 - APP_ORIGIN — origem exata do frontend.
-- RFB_CBS_API_BASE e RFB_TOKEN_URL.
+- RFB_CBS_API_BASE e RFB_TOKEN_URL. O endereço do token deve ser configurado a partir do manual técnico atual do Receita Integra; a documentação pública das APIs CBS não informa essa URL, portanto o projeto não presume um endpoint.
 - RFB_SIGNED_DOWNLOAD_HOSTS — lista separada por vírgula de hosts exatos autorizados para o arquivo pré-assinado. Não usar curingas.
 
 Secrets:
