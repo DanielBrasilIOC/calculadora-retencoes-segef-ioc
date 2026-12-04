@@ -22,6 +22,8 @@ const env = {
   RFB_CBS_API_BASE: "https://api.receitafederal.gov.br/apuracao-cbs/v2",
   RFB_TOKEN_URL: "https://oauth.receita.test/token",
   RFB_SIGNED_DOWNLOAD_HOSTS: "storage.receita.test",
+  RTC_ADAPTER_URL: "https://rtc-adapter.receita.test",
+  RTC_SERVICE_TOKEN: "test-rtc-service-token-at-least-32-bytes",
   ALLOWED_CNPJ_BASES: "12345678,87654321",
   USER_CNPJ_BASES: JSON.stringify({ "user-1": ["12345678"] }),
   TICKET_SIGNING_SECRET: signingSecret
@@ -67,6 +69,10 @@ function installFetchMock() {
     const url = new URL(rawUrl);
     calls.push({ url: url.toString(), init });
     if (url.pathname === "/cdn-cgi/access/certs") return jsonResponse({ keys: [publicJwk] });
+    if (url.pathname === "/internal/rtc/calculate") {
+      if (init.headers?.authorization !== "Bearer " + env.RTC_SERVICE_TOKEN) return jsonResponse({ error: "UNAUTHORIZED" }, 401);
+      return jsonResponse({ itens: [{ estadoItem: "CALCULADO" }], total: { tribCalc: {} } });
+    }
     if (url.pathname === "/token") return jsonResponse({ access_token: "fake-rfb-token", expires_in: 3600 });
     if (url.pathname.endsWith("/debitos/12345678")) return jsonResponse({ tiqueteSolicitacao: "TQ-TEST-00000001", tEASegundos: 30 });
     if (url.pathname.endsWith("/situacao/TQ-TEST-00000001")) return jsonResponse({ situacao: "CONCLUIDA" });
@@ -230,4 +236,32 @@ test("request body must be JSON and within the configured limit", async () => {
   assert.equal(wrongType.status, 415);
   const oversized = await request("/api/cbs/requests", { method: "POST", body: "x".repeat(5000) });
   assert.equal(oversized.status, 413);
+});
+
+test("RTC calculation is forwarded only through the authenticated adapter", async () => {
+  installFetchMock();
+  const response = await request("/api/rtc/calculate", {
+    method: "POST",
+    body: { operacoes: [{ dhFatoGerador: "2026-12-04T10:00:00-03:00" }] }
+  });
+  assert.equal(response.status, 200);
+  const body = await response.json();
+  assert.equal(body.engine, "receita-rtc-regime-regular");
+  assert.equal(body.result.itens[0].estadoItem, "CALCULADO");
+  const call = calls.find(item => item.url.endsWith("/internal/rtc/calculate"));
+  assert.ok(call);
+  assert.equal(call.init.headers.authorization, "Bearer " + env.RTC_SERVICE_TOKEN);
+  assert.equal(call.init.redirect, "error");
+});
+
+test("RTC calculation enforces per-user CNPJ assignment when CNPJ-base is supplied", async () => {
+  installFetchMock();
+  const response = await request("/api/rtc/calculate", {
+    method: "POST",
+    subject: "user-2",
+    body: { cnpjBase: "87654321", operacoes: [{}] }
+  });
+  assert.equal(response.status, 403);
+  assert.equal((await response.json()).error, "CNPJ_NOT_ALLOWED");
+  assert.equal(calls.some(item => item.url.endsWith("/internal/rtc/calculate")), false);
 });
