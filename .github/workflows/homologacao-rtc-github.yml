@@ -1,14 +1,6 @@
 name: Homologação RTC sem custos
 
 on:
-  push:
-    branches:
-      - feature/receita-cbs-secure-backend
-    paths:
-      - "backend/rtc-engine/**"
-      - "backend/rtc-adapter/**"
-      - "backend/cbs-gateway/**"
-      - ".github/workflows/homologacao-rtc-github.yml"
   pull_request:
     branches:
       - main
