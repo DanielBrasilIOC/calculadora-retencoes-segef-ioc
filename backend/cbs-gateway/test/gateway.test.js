@@ -83,7 +83,7 @@ function installFetchMock() {
       if (mockMode === "redirect") return new Response(null, { status: 302, headers: { location: "https://attacker.invalid/" } });
       if (mockMode === "too-large") return new Response("x".repeat(30), {
         status: 200,
-        headers: { "content-type": "application/json", "content-length": "30" }
+        headers: { "content-type": "application/json", "content-length": "10485761" }
       });
       return jsonResponse({ registros: [{ id: 1 }] });
     }
