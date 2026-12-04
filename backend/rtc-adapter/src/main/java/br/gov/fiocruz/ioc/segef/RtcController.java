@@ -3,6 +3,8 @@ package br.gov.fiocruz.ioc.segef;
 import com.fasterxml.jackson.databind.JsonNode;
 import java.net.http.HttpClient;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.security.MessageDigest;
 import java.time.Duration;
 import org.springframework.beans.factory.annotation.Value;
@@ -23,11 +25,13 @@ public class RtcController {
 
     public RtcController(
             @Value("${RTC_SERVICE_TOKEN:}") String serviceToken,
+            @Value("${RTC_SERVICE_TOKEN_FILE:}") String serviceTokenFile,
             @Value("${RTC_ENGINE_URL:http://rtc-engine:8081}") String engineUrl) {
-        if (serviceToken.getBytes(StandardCharsets.UTF_8).length < 32) {
+        String resolvedToken = resolveToken(serviceToken, serviceTokenFile);
+        if (resolvedToken.getBytes(StandardCharsets.UTF_8).length < 32) {
             throw new IllegalStateException("RTC_SERVICE_TOKEN must contain at least 32 bytes");
         }
-        this.expectedToken = serviceToken.getBytes(StandardCharsets.UTF_8);
+        this.expectedToken = resolvedToken.getBytes(StandardCharsets.UTF_8);
         HttpClient httpClient = HttpClient.newBuilder()
                 .connectTimeout(Duration.ofSeconds(5))
                 .build();
@@ -70,6 +74,17 @@ public class RtcController {
             return ResponseEntity.status(HttpStatus.BAD_GATEWAY)
                     .body(new ErrorResponse("ENGINE_UNAVAILABLE", "Não foi possível obter resposta do motor RTC."));
         }
+    }
+
+    private static String resolveToken(String token, String tokenFile) {
+        if (tokenFile != null && !tokenFile.isBlank()) {
+            try {
+                return Files.readString(Path.of(tokenFile), StandardCharsets.UTF_8).stripTrailing();
+            } catch (Exception ex) {
+                throw new IllegalStateException("RTC service token file is unavailable");
+            }
+        }
+        return token == null ? "" : token;
     }
 
     private boolean authorized(String authorization) {
