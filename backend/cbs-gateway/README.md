@@ -1,82 +1,69 @@
 # Gateway seguro CBS — SEGEF/IOC
 
-Este serviço é a retaguarda da aplicação estática publicada no GitHub Pages. O Client ID, Client Secret e token OAuth permanecem no servidor e nunca são solicitados ou enviados pelo navegador.
+Retaguarda da aplicação web. As credenciais da Receita e a chave HMAC usada para vincular tíquetes a usuários permanecem no Worker; nunca são solicitadas nem enviadas pelo navegador.
 
-## Funcionalidades implementadas
+## Funcionalidades
 
-- OAuth 2.0 Client Credentials no Receita Integra (POST /token, HTTP Basic e grant_type=client_credentials).
-- Abertura de solicitações CBS v2 para débitos, créditos, pagamentos e recolhimentos RAD.
-- Consulta da situação de um tíquete.
-- Download do JSON apenas quando a situação estiver CONCLUIDA.
-- A URL assinada de download é consumida no servidor e nunca devolvida ao navegador.
-- Proteção das rotas fiscais por JWT do Cloudflare Access (issuer e audience verificados).
-- CORS com origem explicitamente permitida.
-- Lista de CNPJ-base autorizados por configuração institucional.
+- OAuth 2.0 Client Credentials para Receita Integra.
+- Abertura de consultas CBS v2: débitos, créditos, pagamentos e recolhimentos RAD.
+- Consulta de situação e obtenção do JSON de retorno.
+- JWT do Cloudflare Access, CORS por origem e allowlist de CNPJ-base.
+- Referência de tíquete opaca, assinada por HMAC, vinculada ao subject do usuário autenticado, ao CNPJ-base e ao serviço. O tíquete original da Receita não é exposto ao browser.
+- Download da URL pré-assinada somente no servidor, com allowlist explícita de hostname, bloqueio de redirects, verificação de expiração, timeout e limite de tamanho.
 
-## O que depende da instituição
+## Configuração do Worker
 
-Este código não pode ser ativado com credenciais inventadas. A instituição precisa:
+Variáveis:
+- ACCESS_TEAM_DOMAIN
+- ACCESS_AUD
+- ALLOWED_CNPJ_BASES — bases de 8 dígitos separadas por vírgula.
+- APP_ORIGIN — origem exata do frontend.
+- RFB_CBS_API_BASE e RFB_TOKEN_URL.
+- RFB_SIGNED_DOWNLOAD_HOSTS — lista separada por vírgula de hosts exatos autorizados para o arquivo pré-assinado. Não usar curingas.
 
-1. Autorizar o uso da API e definir qual CNPJ-base/representação está autorizado.
-2. Gerar credencial de API válida para a matriz/representante no portal da Receita Federal.
-3. Criar o Worker na conta Cloudflare institucional e proteger o hostname com Cloudflare Access.
-4. Definir a origem web autorizada e o audience do Access.
-5. Configurar no ambiente do Worker os seguintes segredos/variáveis:
-   - RFB_CLIENT_ID (secret)
-   - RFB_CLIENT_SECRET (secret)
-   - ACCESS_TEAM_DOMAIN
-   - ACCESS_AUD
-   - ALLOWED_CNPJ_BASES (CNPJ-base de 8 dígitos, separado por vírgula)
-   - APP_ORIGIN (origem exata da aplicação)
-6. Confirmar a URL base do ambiente de API com a Receita/área institucional. A configuração inicial aponta para a base de produção beta documentada; homologação/produção restrita não deve ser presumida.
+Secrets:
+- RFB_CLIENT_ID
+- RFB_CLIENT_SECRET
+- TICKET_SIGNING_SECRET — chave aleatória com pelo menos 32 bytes de entropia. A perda/rotação invalida as referências de tíquete ainda ativas.
+
+A documentação da Receita usa storage.exemplo.gov.br como exemplo ilustrativo de URL assinada; isso **não** comprova que esse seja o host real de produção. Por segurança, RFB_SIGNED_DOWNLOAD_HOSTS permanece vazio no arquivo de configuração. Antes de habilitar downloads, confirme o hostname efetivo no ambiente oficial com a Receita e cadastre somente esse host. Com a variável vazia, o Worker recusa downloads em vez de aceitar qualquer HTTPS.
+
+Configure os secrets sem incluí-los no Git:
+```sh
+npx wrangler secret put RFB_CLIENT_ID
+npx wrangler secret put RFB_CLIENT_SECRET
+npx wrangler secret put TICKET_SIGNING_SECRET
+```
+
+## Segurança implementada
+
+- JWT do Cloudflare Access validado por issuer e audience; o identificador obrigatório é o claim sub.
+- CORS por origem exata.
+- CNPJ-base permitido por allowlist.
+- Tíquete devolvido ao browser é uma referência assinada, com validade de 48 horas, e vinculada ao usuário/CNPJ-base/serviço. Tíquetes antigos em formato bruto não são aceitos.
+- Corpo JSON de abertura limitado a 4 KiB.
+- Download apenas via HTTPS, hostname exato na allowlist, porta 443, sem userinfo/hash e sem seguir redirecionamentos.
+- GET da URL pré-assinada sem Bearer Token nem cabeçalhos adicionais, conforme a documentação oficial.
+- Timeout de rede, limite de 10 MiB, validação de Content-Type/JSON e respostas de erro sanitizadas.
+- Respostas com no-store; não retornar URL assinada, token nem mensagens internas da Receita.
+
+## Testes e validação
+
+```sh
+npm install
+npm test
+npx wrangler deploy --dry-run
+```
+
+Os testes automatizados cobrem CORS, abertura, vínculo de tíquete ao usuário, consulta, host da URL assinada, expiração, redirects, tamanho do arquivo e validação de entrada. O dry-run verifica a montagem do Worker; nenhum desses testes substitui homologação com credenciais e endpoints oficiais.
+
+## Limites operacionais
+
+- A Receita limita a abertura a quatro chamadas por API e credencial por dia. A interface deve impedir cliques repetidos e a unidade deve manter histórico/conciliação das respostas incrementais.
+- A apuração assistida CBS não calcula automaticamente retenções da nota nem autoriza dedução automática do pagamento ao fornecedor.
+- O gateway não persiste o JSON fiscal nem reconstrói histórico incremental.
+- Não inserir Client ID, Client Secret, tokens, URL assinada, CNPJ completo ou dados fiscais em issues, logs ou commits.
 
 ## Implantação
 
-Pré-requisitos: Node.js LTS e conta Cloudflare institucional autorizada.
-
-    npm install
-    npx wrangler login
-    npx wrangler deploy
-
-Depois do deploy, configure um hostname próprio para o Worker, aplique uma política Cloudflare Access aos usuários autorizados e cadastre as variáveis/segredos acima. Ajuste a variável APP_ORIGIN para a origem exata do frontend. Os segredos podem ser cadastrados pelo terminal, sem incluí-los no repositório:\n\n    npx wrangler secret put RFB_CLIENT_ID\n    npx wrangler secret put RFB_CLIENT_SECRET\n\nConfigure ACCESS_TEAM_DOMAIN, ACCESS_AUD e ALLOWED_CNPJ_BASES como variáveis protegidas/configurações do Worker. Não envie Client ID, Client Secret, token, CNPJ completo ou JSON fiscal pelo chat ou por issues públicas do GitHub.
-
-Faça primeiro os testes no ambiente de produção restrita usando a URL oficialmente fornecida à instituição. Não use credenciais pessoais nem credenciais de outra unidade. Faça um teste autorizado de baixo impacto antes de liberar o uso geral.
-
-## Rotas
-
-| Método | Rota | Função |
-|---|---|---|
-| GET | /health | Diagnóstico sem dados fiscais |
-| POST | /api/cbs/requests | Abre consulta; JSON: { service: debitos, cnpjBase: 12345678 } |
-| GET | /api/cbs/requests/{ticket}/status | Consulta situação |
-| GET | /api/cbs/requests/{ticket}/result | Obtém JSON quando concluído |
-
-Valores aceitos em service: debitos, creditos, pagamentos e recolhimentos.
-
-## Segurança e limites
-
-- A credencial da Receita é de aplicação/representação institucional, não uma credencial pessoal exposta no browser.
-- As rotas fiscais exigem JWT do Cloudflare Access válido.
-- O backend só permite CNPJ-base incluído em ALLOWED_CNPJ_BASES.
-- Não há upload de NFS-e, PDF ou XML para o gateway.
-- A URL assinada expira e é tratada como segredo temporário.
-- A Receita limita as aberturas a quatro chamadas por dia, por API e credencial. A própria API aplica o limite; a interface deve evitar cliques repetidos.
-- A API retorna dados da apuração CBS, não uma conclusão automática sobre retenção/dedução do pagamento ao fornecedor. O gateway não grava arquivos fiscais ou URL assinada; o resultado é entregue diretamente à sessão autenticada do usuário. O frontend não persiste o JSON automaticamente.
-- Não registrar payload fiscal integral, token ou URL assinada em logs.
-- Antes da produção institucional, exigir avaliação da TI/Segurança da Informação e política de retenção.
-
-## Documentação oficial consultada
-
-- https://docs.receitafederal.gov.br/apuracao-cbs/
-- https://docs.receitafederal.gov.br/apuracao-cbs/guiaapiassincrona.html
-- https://docs.receitafederal.gov.br/apuracao-cbs/debito.html
-- https://docs.receitafederal.gov.br/apuracao-cbs/credito.html
-- https://docs.receitafederal.gov.br/apuracao-cbs/pagamentos.html
-- https://docs.receitafederal.gov.br/apuracao-cbs/recolhimentos.html
-- https://docs.receitafederal.gov.br/apuracao-cbs/situacao-solicitacao.html
-- https://docs.receitafederal.gov.br/apuracao-cbs/download.html
-- https://www.gov.br/receitafederal/pt-br/assuntos/noticias/2026/novembro/receita-federal-libera-acesso-as-novas-apis-de-apuracao-da-cbs
-
-## Limitação conhecida
-
-As consultas são assíncronas e incrementais. Quando existe consulta concluída nos últimos três meses, o retorno contém inclusões/atualizações desde a última consulta concluída, limitado aos últimos oito dias. Sem consulta concluída nesse período, a busca começa no primeiro dia do mês corrente. É necessária rotina institucional de consulta e conciliação para preservar o histórico; o gateway não reconstrói dados que a Receita não devolve.
+A implantação depende da conta Cloudflare, hostname, Access policy e secrets do ambiente. Não há credenciais no repositório. Antes de uso real, confirmar ambiente, endpoints e host de download oficiais, realizar homologação de baixo impacto e definir política de retenção/auditoria dos dados retornados.
