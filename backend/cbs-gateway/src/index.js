@@ -1,4 +1,4 @@
-import { createRemoteJWKSet, jwtVerify } from "jose";
+import { createRemoteJWKSet, jwtVerify, customFetch } from "jose";
 
 const SERVICES = new Set(["debitos", "creditos", "pagamentos", "recolhimentos"]);
 const MAX_REQUEST_BYTES = 4096;
@@ -40,7 +40,7 @@ async function requireAccess(request, env) {
   if (!assertion) throw new Error("LOGIN_REQUIRED");
   const team = env.ACCESS_TEAM_DOMAIN.replace(/^https?:\/\//, "").replace(/\/$/, "");
   const issuer = "https://" + team;
-  const jwks = createRemoteJWKSet(new URL(issuer + "/cdn-cgi/access/certs"));
+  const jwks = createRemoteJWKSet(new URL(issuer + "/cdn-cgi/access/certs"), { [customFetch]: fetch });
   const { payload } = await jwtVerify(assertion, jwks, { issuer, audience: env.ACCESS_AUD });
   if (typeof payload.sub !== "string" || !payload.sub) throw new Error("INVALID_ACCESS_SUBJECT");
   return payload.sub;
