@@ -91,7 +91,7 @@ A implantação depende da conta Cloudflare, hostname, Access policy e secrets d
 
 ## Integração com o motor oficial RTC (Java 25)
 
-O módulo IBS/CBS do frontend usa a rota `POST /api/rtc/calculate`. O Worker valida a sessão Cloudflare Access e CORS, limita o JSON a 1 MiB, valida o CNPJ-base quando fornecido e encaminha a operação para o adaptador Java por HTTPS. O segredo servidor-servidor nunca é enviado ao navegador.
+O módulo IBS/CBS do frontend usa a rota `POST /api/rtc/calculate`. O Worker valida a sessão Cloudflare Access e CORS, limita o JSON a 1 MiB, exige e autoriza o CNPJ-base para o subject autenticado e encaminha a operação para o adaptador Java por HTTPS. O segredo servidor-servidor nunca é enviado ao navegador.
 
 Configurar no Worker:
 - `RTC_ADAPTER_URL`: origem HTTPS do túnel privado que encaminha ao adaptador (sem caminho, query ou fragmento).
