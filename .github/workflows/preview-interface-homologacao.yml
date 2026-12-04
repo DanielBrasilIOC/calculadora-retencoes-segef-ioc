@@ -8,7 +8,7 @@ on:
       - "index.html"
       - "vendor/**"
       - ".github/workflows/preview-interface-homologacao.yml"
-      - "docs/homologacao/AMBIENTE-TESTES-INTERFACE.md"
+      - "docs/homologacao/**"
   workflow_dispatch:
 
 permissions:
