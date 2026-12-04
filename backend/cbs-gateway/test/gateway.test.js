@@ -20,7 +20,7 @@ const env = {
   RFB_CLIENT_ID: "test-client",
   RFB_CLIENT_SECRET: "test-secret",
   RFB_CBS_API_BASE: "https://api.receitafederal.gov.br/apuracao-cbs/v2",
-  RFB_TOKEN_URL: "https://api.receitafederal.gov.br/token",
+  RFB_TOKEN_URL: "https://oauth.receita.test/token",
   RFB_SIGNED_DOWNLOAD_HOSTS: "storage.receita.test",
   ALLOWED_CNPJ_BASES: "12345678,87654321",
   USER_CNPJ_BASES: JSON.stringify({ "user-1": ["12345678"] }),
