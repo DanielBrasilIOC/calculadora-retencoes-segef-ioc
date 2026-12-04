@@ -53,7 +53,7 @@ jobs:
           cat > dist/LEIA-ME-HOMOLOGACAO.txt <<'EOF'
           CALCULADORA SEGEF/IOC — PACOTE DE HOMOLOGAÇÃO DA INTERFACE
 
-          Este pacote é exclusivo para avaliação da interface. Não é ambiente
+          Este pacote separa a interface do Dashboard Financeiro. Não é ambiente
           produtivo, não contém credenciais e não configura conexão automática
           com a Receita Federal nem com o motor RTC.
 
@@ -74,13 +74,14 @@ jobs:
           - O gateway CBS/RTC não está habilitado por este pacote.
           - Não use os resultados para retenção, liquidação ou pagamento.
 
-          Acesso ao pacote: restrito às pessoas com permissão no repositório
-          GitHub. O artefato expira automaticamente após 14 dias.
+          O repositório é público. O artefato não é privado nem constitui controle
+          de acesso individual; seu conteúdo pode ser acessível a quem tenha
+          acesso ao repositório. Ele expira automaticamente após 14 dias.
           EOF
           printf 'Commit: %s\nBranch: %s\n' "$GITHUB_SHA" "$GITHUB_REF_NAME" > dist/BUILD-INFO.txt
           du -sh dist
 
-      - name: Publicar pacote temporário para download autenticado
+      - name: Publicar pacote temporário de homologação
         uses: actions/upload-artifact@v6
         with:
           name: calculadora-segef-ioc-homologacao-interface
