@@ -87,3 +87,22 @@ Os testes automatizados cobrem CORS, abertura, vínculo de tíquete ao usuário,
 ## Implantação
 
 A implantação depende da conta Cloudflare, hostname, Access policy e secrets do ambiente. Não há credenciais no repositório. Antes de uso real, confirmar ambiente, endpoints e host de download oficiais, realizar homologação de baixo impacto e definir política de retenção/auditoria dos dados retornados.
+
+
+## Integração com o motor oficial RTC (Java 25)
+
+O módulo IBS/CBS do frontend usa a rota `POST /api/rtc/calculate`. O Worker valida a sessão Cloudflare Access e CORS, limita o JSON a 1 MiB, valida o CNPJ-base quando fornecido e encaminha a operação para o adaptador Java por HTTPS. O segredo servidor-servidor nunca é enviado ao navegador.
+
+Configurar no Worker:
+- `RTC_ADAPTER_URL`: origem HTTPS do túnel privado que encaminha ao adaptador (sem caminho, query ou fragmento).
+- `RTC_SERVICE_TOKEN`: secret aleatório de pelo menos 32 bytes.
+
+Configurar no adaptador:
+- `RTC_SERVICE_TOKEN`: o mesmo segredo, somente como variável secreta.
+- `RTC_ENGINE_URL`: endereço interno do motor, padrão `http://rtc-engine:8081`.
+
+O motor deve permanecer em rede privada, sem publicar a porta 8081 nem o Swagger. O adaptador só aceita `POST /internal/rtc/calculate`, valida o Bearer token e encaminha exclusivamente para `/api/calculadora/observabilidade/regime-geral`.
+
+A aplicação web monta o JSON do motor conforme o contrato oficial (`id`, `versao`, `dhFatoGerador`, município IBGE, UF e itens com CST, cClassTrib e NCM/NBS). A tela não calcula IBS/CBS por multiplicação local. Ela apresenta os estados, erros e memória retornados pelo motor.
+
+**Atenção para 2027:** a documentação oficial exige `aliquotasNominais`; cálculos com essas alíquotas informadas são classificados como `CALCULO_SIMULADO` e sinalizados pelo motor. A interface mantém esse rótulo e não declara o resultado como definitivo. O motor regular também não substitui o motor específico do Simples Nacional.
