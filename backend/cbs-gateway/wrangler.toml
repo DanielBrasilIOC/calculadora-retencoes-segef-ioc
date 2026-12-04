@@ -19,3 +19,8 @@ RFB_SIGNED_DOWNLOAD_HOSTS = ""
 # ACCESS_TEAM_DOMAIN, ACCESS_AUD, ALLOWED_CNPJ_BASES, USER_CNPJ_BASES.
 # Set RFB_SIGNED_DOWNLOAD_HOSTS only to the exact hostnames confirmed for the
 # selected Receita environment. Generate TICKET_SIGNING_SECRET with >=32 random bytes.
+
+# RTC engine adapter: expose only through a private/authenticated tunnel.
+# Configure both as Cloudflare Worker secrets/vars, never commit the token.
+# RTC_ADAPTER_URL = "https://<private-tunnel-host>"
+# RTC_SERVICE_TOKEN is a secret with at least 32 random bytes.
