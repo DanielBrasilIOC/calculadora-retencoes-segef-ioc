@@ -209,7 +209,7 @@ async function handle(request, env) {
       service: "segef-cbs-gateway",
       configured: Boolean(
         env.RFB_CLIENT_ID && env.RFB_CLIENT_SECRET && env.RFB_TOKEN_URL && env.ACCESS_TEAM_DOMAIN &&
-        env.ACCESS_AUD && env.ALLOWED_CNPJ_BASES && env.TICKET_SIGNING_SECRET &&
+        env.ACCESS_AUD && env.ALLOWED_CNPJ_BASES && env.USER_CNPJ_BASES && env.TICKET_SIGNING_SECRET &&
         env.RFB_CBS_API_BASE && env.RFB_SIGNED_DOWNLOAD_HOSTS
       )
     });
