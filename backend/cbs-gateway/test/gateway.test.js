@@ -71,7 +71,7 @@ function installFetchMock() {
     if (url.pathname === "/cdn-cgi/access/certs") return jsonResponse({ keys: [publicJwk] });
     if (url.pathname === "/internal/rtc/calculate") {
       if (init.headers?.authorization !== "Bearer " + env.RTC_SERVICE_TOKEN) return jsonResponse({ error: "UNAUTHORIZED" }, 401);
-      return jsonResponse({ itens: [{ estadoItem: "CALCULADO" }], total: { tribCalc: {} } });
+      return jsonResponse({ objetos: [{ nObj: 1, estadoItem: "CALCULADO" }], total: { tribCalc: {} } });
     }
     if (url.pathname === "/token") return jsonResponse({ access_token: "fake-rfb-token", expires_in: 3600 });
     if (url.pathname.endsWith("/debitos/12345678")) return jsonResponse({ tiqueteSolicitacao: "TQ-TEST-00000001", tEASegundos: 30 });
@@ -242,12 +242,12 @@ test("RTC calculation is forwarded only through the authenticated adapter", asyn
   installFetchMock();
   const response = await request("/api/rtc/calculate", {
     method: "POST",
-    body: { operacoes: [{ dhFatoGerador: "2026-12-04T10:00:00-03:00" }] }
+    body: { cnpjBase: "12345678", operation: { id: "test-operation", versao: "1.0.0", dhFatoGerador: "2026-12-04T10:00:00-03:00", municipio: 3304557, uf: "RJ", itens: [{ numero: 1 }] } }
   });
   assert.equal(response.status, 200);
   const body = await response.json();
   assert.equal(body.engine, "receita-rtc-regime-regular");
-  assert.equal(body.result.itens[0].estadoItem, "CALCULADO");
+  assert.equal(body.result.objetos[0].estadoItem, "CALCULADO");
   const call = calls.find(item => item.url.endsWith("/internal/rtc/calculate"));
   assert.ok(call);
   assert.equal(call.init.headers.authorization, "Bearer " + env.RTC_SERVICE_TOKEN);
@@ -259,7 +259,7 @@ test("RTC calculation enforces per-user CNPJ assignment when CNPJ-base is suppli
   const response = await request("/api/rtc/calculate", {
     method: "POST",
     subject: "user-2",
-    body: { cnpjBase: "87654321", operacoes: [{}] }
+    body: { cnpjBase: "87654321", operation: { id: "test-operation", itens: [{}] } }
   });
   assert.equal(response.status, 403);
   assert.equal((await response.json()).error, "CNPJ_NOT_ALLOWED");
