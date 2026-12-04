@@ -61,7 +61,7 @@ function fromBase64Url(value) {
 
 async function ticketKey(env) {
   const secret = env.TICKET_SIGNING_SECRET || "";
-  if (secret.length < 32) throw new Error("TICKET_SIGNING_NOT_CONFIGURED");
+  if (new TextEncoder().encode(secret).byteLength < 32) throw new Error("TICKET_SIGNING_NOT_CONFIGURED");
   return crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign", "verify"]);
 }
 
@@ -85,7 +85,9 @@ async function readTicketReference(reference, userId, env) {
   const parts = reference.split(".");
   if (parts.length !== 2) throw new Error("INVALID_TICKET_REFERENCE");
   const key = await ticketKey(env);
-  const valid = await crypto.subtle.verify("HMAC", key, fromBase64Url(parts[1]), new TextEncoder().encode(parts[0]));
+  let valid = false;
+  try { valid = await crypto.subtle.verify("HMAC", key, fromBase64Url(parts[1]), new TextEncoder().encode(parts[0])); }
+  catch { throw new Error("INVALID_TICKET_REFERENCE"); }
   if (!valid) throw new Error("INVALID_TICKET_REFERENCE");
   let payload;
   try {
@@ -175,7 +177,7 @@ async function readLimitedBody(response, maxBytes, tooLargeCode = "RFB_RESULT_TO
   if (declared > maxBytes) throw new Error(tooLargeCode);
   if (!response.body) {
     const text = await response.text();
-    if (new TextEncoder().encode(text).byteLength > maxBytes) throw new Error("RFB_RESULT_TOO_LARGE");
+    if (new TextEncoder().encode(text).byteLength > maxBytes) throw new Error(tooLargeCode);
     return text;
   }
   const reader = response.body.getReader();
@@ -188,7 +190,7 @@ async function readLimitedBody(response, maxBytes, tooLargeCode = "RFB_RESULT_TO
       size += value.byteLength;
       if (size > maxBytes) {
         await reader.cancel();
-        throw new Error("RFB_RESULT_TOO_LARGE");
+        throw new Error(tooLargeCode);
       }
       chunks.push(value);
     }
