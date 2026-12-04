@@ -128,7 +128,7 @@ async function getToken(env) {
 }
 
 function allowedCnpj(cnpj, env, userId) {
-  if (!/^\\d{8}$/.test(cnpj) || !userId) return false;
+  if (!/^\d{8}$/.test(cnpj) || !userId) return false;
   const globalAllowlist = (env.ALLOWED_CNPJ_BASES || "").split(",").map(x => x.trim()).filter(Boolean);
   if (!globalAllowlist.includes(cnpj)) return false;
   let assignments;
