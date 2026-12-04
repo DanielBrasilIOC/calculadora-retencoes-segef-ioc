@@ -237,7 +237,58 @@ async function handle(request, env) {
   }
 
   try {
-    const base = (env.RFB_CBS_API_BASE || "").replace(/\/$/, "");
+    if (url.pathname === "/api/rtc/calculate" && request.method === "POST") {
+      if (!/^application\\/json(?:\\s*;|$)/i.test(request.headers.get("Content-Type") || "")) {
+        return json({ error: "JSON_CONTENT_TYPE_REQUIRED" }, 415, origin, true);
+      }
+      const declared = Number(request.headers.get("Content-Length") || 0);
+      if (declared > 1024 * 1024) return json({ error: "REQUEST_TOO_LARGE" }, 413, origin, true);
+      const raw = await readLimitedBody(request, 1024 * 1024, "REQUEST_TOO_LARGE");
+      let input;
+      try { input = JSON.parse(raw); } catch { return json({ error: "INVALID_JSON" }, 400, origin, true); }
+      if (!input || typeof input !== "object" || Array.isArray(input) || Object.keys(input).length === 0) {
+        return json({ error: "INVALID_JSON_OBJECT" }, 400, origin, true);
+      }
+      if (input.cnpjBase !== undefined) {
+        const cnpjBase = String(input.cnpjBase).replace(/[.\\/\\s-]/g, "");
+        if (!allowedCnpj(cnpjBase, env, userId)) {
+          return json({ error: "CNPJ_NOT_ALLOWED", message: "CNPJ-base não está autorizado para este usuário." }, 403, origin, true);
+        }
+      }
+      if (!env.RTC_ADAPTER_URL || !env.RTC_SERVICE_TOKEN ||
+          new TextEncoder().encode(env.RTC_SERVICE_TOKEN).byteLength < 32) {
+        return json({ error: "RTC_SERVICE_NOT_CONFIGURED" }, 503, origin, true);
+      }
+      let adapterUrl;
+      try { adapterUrl = new URL(env.RTC_ADAPTER_URL); } catch { return json({ error: "RTC_ADAPTER_URL_INVALID" }, 503, origin, true); }
+      if (adapterUrl.protocol !== "https:" || adapterUrl.username || adapterUrl.password || adapterUrl.search || adapterUrl.hash ||
+          (adapterUrl.pathname !== "/" && adapterUrl.pathname !== "")) {
+        return json({ error: "RTC_ADAPTER_URL_INVALID" }, 503, origin, true);
+      }
+      const adapterResponse = await fetch(new URL("/internal/rtc/calculate", adapterUrl).toString(), {
+        method: "POST",
+        headers: {
+          authorization: "Bearer " + env.RTC_SERVICE_TOKEN,
+          "content-type": "application/json",
+          accept: "application/json"
+        },
+        body: JSON.stringify(input),
+        redirect: "error",
+        signal: AbortSignal.timeout(35000)
+      });
+      if (!adapterResponse.ok) return json({ error: "RTC_ENGINE_UNAVAILABLE" }, 502, origin, true);
+      const adapterContentType = (adapterResponse.headers.get("content-type") || "").toLowerCase();
+      if (!adapterContentType.includes("application/json")) return json({ error: "RTC_INVALID_RESPONSE" }, 502, origin, true);
+      const adapterBody = await readLimitedBody(adapterResponse, MAX_RESULT_BYTES, "RTC_RESULT_TOO_LARGE");
+      let calculation;
+      try { calculation = JSON.parse(adapterBody); } catch { return json({ error: "RTC_INVALID_RESPONSE" }, 502, origin, true); }
+      if (!calculation || typeof calculation !== "object" || Array.isArray(calculation)) {
+        return json({ error: "RTC_INVALID_RESPONSE" }, 502, origin, true);
+      }
+      return json({ engine: "receita-rtc-regime-regular", result: calculation }, 200, origin, true);
+    }
+
+    const base = (env.RFB_CBS_API_BASE || "").replace(/\\/$/, "");
     if (!base) return json({ error: "RFB_API_BASE_NOT_CONFIGURED" }, 503, origin, true);
 
     if (url.pathname === "/api/cbs/requests" && request.method === "POST") {
