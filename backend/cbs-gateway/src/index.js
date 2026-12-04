@@ -216,7 +216,9 @@ async function handle(request, env) {
         env.RFB_CLIENT_ID && env.RFB_CLIENT_SECRET && env.RFB_TOKEN_URL && env.ACCESS_TEAM_DOMAIN &&
         env.ACCESS_AUD && env.ALLOWED_CNPJ_BASES && env.USER_CNPJ_BASES && env.TICKET_SIGNING_SECRET &&
         env.RFB_CBS_API_BASE && env.RFB_SIGNED_DOWNLOAD_HOSTS
-      )
+      ),
+      rtcConfigured: Boolean(env.RTC_ADAPTER_URL && env.RTC_SERVICE_TOKEN &&
+        new TextEncoder().encode(env.RTC_SERVICE_TOKEN).byteLength >= 32)
     });
   }
 
@@ -238,7 +240,7 @@ async function handle(request, env) {
 
   try {
     if (url.pathname === "/api/rtc/calculate" && request.method === "POST") {
-      if (!/^application\\/json(?:\\s*;|$)/i.test(request.headers.get("Content-Type") || "")) {
+      if (!/^application\/json(?:\s*;|$)/i.test(request.headers.get("Content-Type") || "")) {
         return json({ error: "JSON_CONTENT_TYPE_REQUIRED" }, 415, origin, true);
       }
       const declared = Number(request.headers.get("Content-Length") || 0);
@@ -250,7 +252,7 @@ async function handle(request, env) {
         return json({ error: "INVALID_JSON_OBJECT" }, 400, origin, true);
       }
       if (input.cnpjBase !== undefined) {
-        const cnpjBase = String(input.cnpjBase).replace(/[.\\/\\s-]/g, "");
+        const cnpjBase = String(input.cnpjBase).replace(/[.\/\s-]/g, "");
         if (!allowedCnpj(cnpjBase, env, userId)) {
           return json({ error: "CNPJ_NOT_ALLOWED", message: "CNPJ-base não está autorizado para este usuário." }, 403, origin, true);
         }
