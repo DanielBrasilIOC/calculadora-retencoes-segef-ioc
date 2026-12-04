@@ -1,6 +1,5 @@
 import { createRemoteJWKSet, jwtVerify } from "jose";
 
-const RFB_ROOT = "https://api.receitafederal.gov.br";
 const SERVICES = new Set(["debitos", "creditos", "pagamentos", "recolhimentos"]);
 const MAX_REQUEST_BYTES = 4096;
 const MAX_RESULT_BYTES = 10 * 1024 * 1024;
@@ -101,7 +100,7 @@ async function readTicketReference(reference, userId, env) {
   }
   if (payload.exp <= Math.floor(Date.now() / 1000)) throw new Error("TICKET_REFERENCE_EXPIRED");
   if (payload.sub !== userId) throw new Error("TICKET_NOT_OWNED");
-  if (!allowedCnpj(payload.cnpjBase, env)) throw new Error("CNPJ_NOT_ALLOWED");
+  if (!allowedCnpj(payload.cnpjBase, env, userId)) throw new Error("CNPJ_NOT_ALLOWED");
   return payload;
 }
 
@@ -128,9 +127,14 @@ async function getToken(env) {
   return cachedToken;
 }
 
-function allowedCnpj(cnpj, env) {
-  if (!/^\d{8}$/.test(cnpj)) return false;
-  return (env.ALLOWED_CNPJ_BASES || "").split(",").map(x => x.trim()).filter(Boolean).includes(cnpj);
+function allowedCnpj(cnpj, env, userId) {
+  if (!/^\\d{8}$/.test(cnpj) || !userId) return false;
+  const globalAllowlist = (env.ALLOWED_CNPJ_BASES || "").split(",").map(x => x.trim()).filter(Boolean);
+  if (!globalAllowlist.includes(cnpj)) return false;
+  let assignments;
+  try { assignments = JSON.parse(env.USER_CNPJ_BASES || "{}"); } catch { return false; }
+  const userBases = assignments && assignments[userId];
+  return Array.isArray(userBases) && userBases.includes(cnpj);
 }
 
 async function rfbFetch(url, token, options = {}) {
@@ -243,7 +247,7 @@ async function handle(request, env) {
       const service = String(input.service || "");
       const cnpjBase = String(input.cnpjBase || "").replace(/[.\/\s-]/g, "");
       if (!SERVICES.has(service)) return json({ error: "INVALID_SERVICE" }, 400, origin, true);
-      if (!allowedCnpj(cnpjBase, env)) return json({ error: "CNPJ_NOT_ALLOWED", message: "CNPJ-base não autorizado na configuração institucional." }, 403, origin, true);
+      if (!allowedCnpj(cnpjBase, env, userId)) return json({ error: "CNPJ_NOT_ALLOWED", message: "CNPJ-base não está autorizado para este usuário." }, 403, origin, true);
       const token = await getToken(env);
       const result = await rfbFetch(base + "/" + service + "/" + cnpjBase, token, {
         method: "POST",
