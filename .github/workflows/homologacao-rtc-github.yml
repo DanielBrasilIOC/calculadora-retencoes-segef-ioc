@@ -10,18 +10,12 @@ on:
       - "backend/cbs-gateway/**"
       - ".github/workflows/homologacao-rtc-github.yml"
   workflow_dispatch:
-  pull_request:
-    paths:
-      - "backend/rtc-engine/**"
-      - "backend/rtc-adapter/**"
-      - "backend/cbs-gateway/**"
-      - ".github/workflows/homologacao-rtc-github.yml"
 
 permissions:
   contents: read
 
 concurrency:
-  group: rtc-homologacao-${{ github.event.pull_request.number || github.ref }}
+  group: rtc-homologacao-${{ github.ref_name }}
   cancel-in-progress: true
 
 jobs:
