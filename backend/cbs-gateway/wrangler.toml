@@ -3,12 +3,17 @@ main = "src/index.js"
 compatibility_date = "2026-11-23"
 
 # Configure a custom hostname for this Worker and protect it with Cloudflare Access.
-# Keep RFB_CLIENT_ID and RFB_CLIENT_SECRET as Worker secrets, never as vars.
+# Keep all credentials and signing keys as Worker secrets, never as vars.
 [vars]
 RFB_TOKEN_URL = "https://api.receitafederal.gov.br/token"
 RFB_CBS_API_BASE = "https://api.receitafederal.gov.br/apuracao-cbs/v2"
-APP_ORIGIN = "https://danielbrasilIOC.github.io"
+APP_ORIGIN = "https://danielbrasilioc.github.io"
+# Deliberately empty until Receita/official storage hostname is confirmed.
+# Never use a wildcard or guess a host from the documentation example.
+RFB_SIGNED_DOWNLOAD_HOSTS = ""
 
 # Required secrets/vars are configured in the Cloudflare dashboard:
-# RFB_CLIENT_ID, RFB_CLIENT_SECRET, ACCESS_TEAM_DOMAIN, ACCESS_AUD,
-# ALLOWED_CNPJ_BASES. Set APP_ORIGIN to the exact frontend origin.
+# RFB_CLIENT_ID, RFB_CLIENT_SECRET, TICKET_SIGNING_SECRET,
+# ACCESS_TEAM_DOMAIN, ACCESS_AUD, ALLOWED_CNPJ_BASES.
+# Set RFB_SIGNED_DOWNLOAD_HOSTS only to the exact hostnames confirmed for the
+# selected Receita environment. Generate TICKET_SIGNING_SECRET with >=32 random bytes.
