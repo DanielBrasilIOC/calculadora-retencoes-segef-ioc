@@ -108,9 +108,9 @@ async function readTicketReference(reference, userId, env) {
 async function getToken(env) {
   const now = Date.now();
   if (cachedToken && now < cachedTokenUntil) return cachedToken;
-  if (!env.RFB_CLIENT_ID || !env.RFB_CLIENT_SECRET) throw new Error("RFB_CREDENTIALS_NOT_CONFIGURED");
+  if (!env.RFB_CLIENT_ID || !env.RFB_CLIENT_SECRET || !env.RFB_TOKEN_URL) throw new Error("RFB_CREDENTIALS_NOT_CONFIGURED");
   const basic = btoa(env.RFB_CLIENT_ID + ":" + env.RFB_CLIENT_SECRET);
-  const response = await fetch(env.RFB_TOKEN_URL || RFB_ROOT + "/token", {
+  const response = await fetch(env.RFB_TOKEN_URL, {
     method: "POST",
     headers: {
       authorization: "Basic " + basic,
@@ -204,7 +204,7 @@ async function handle(request, env) {
       status: "ok",
       service: "segef-cbs-gateway",
       configured: Boolean(
-        env.RFB_CLIENT_ID && env.RFB_CLIENT_SECRET && env.ACCESS_TEAM_DOMAIN &&
+        env.RFB_CLIENT_ID && env.RFB_CLIENT_SECRET && env.RFB_TOKEN_URL && env.ACCESS_TEAM_DOMAIN &&
         env.ACCESS_AUD && env.ALLOWED_CNPJ_BASES && env.TICKET_SIGNING_SECRET &&
         env.RFB_CBS_API_BASE && env.RFB_SIGNED_DOWNLOAD_HOSTS
       )
