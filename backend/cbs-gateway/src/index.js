@@ -251,11 +251,13 @@ async function handle(request, env) {
       if (!input || typeof input !== "object" || Array.isArray(input) || Object.keys(input).length === 0) {
         return json({ error: "INVALID_JSON_OBJECT" }, 400, origin, true);
       }
-      if (input.cnpjBase !== undefined) {
-        const cnpjBase = String(input.cnpjBase).replace(/[.\/\s-]/g, "");
-        if (!allowedCnpj(cnpjBase, env, userId)) {
-          return json({ error: "CNPJ_NOT_ALLOWED", message: "CNPJ-base não está autorizado para este usuário." }, 403, origin, true);
-        }
+      const cnpjBase = String(input.cnpjBase || "").replace(/[.\/\s-]/g, "");
+      if (!allowedCnpj(cnpjBase, env, userId)) {
+        return json({ error: "CNPJ_NOT_ALLOWED", message: "CNPJ-base não está autorizado para este usuário." }, 403, origin, true);
+      }
+      const operation = input.operation;
+      if (!operation || typeof operation !== "object" || Array.isArray(operation) || Object.keys(operation).length === 0) {
+        return json({ error: "INVALID_RTC_OPERATION" }, 400, origin, true);
       }
       if (!env.RTC_ADAPTER_URL || !env.RTC_SERVICE_TOKEN ||
           new TextEncoder().encode(env.RTC_SERVICE_TOKEN).byteLength < 32) {
@@ -274,7 +276,7 @@ async function handle(request, env) {
           "content-type": "application/json",
           accept: "application/json"
         },
-        body: JSON.stringify(input),
+        body: JSON.stringify(operation),
         redirect: "error",
         signal: AbortSignal.timeout(35000)
       });
