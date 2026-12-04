@@ -501,21 +501,23 @@ async function baixarResultadoCBS(){
 async function calcularReforma(){
   const out=el('resultadoIbsCbs');
   const setStatus=(message,kind='warning')=>{out.className='status '+kind;out.textContent=message;};
-  const gateway=(el('cbsGatewayUrl').value||'').trim().replace(/\\/$/,'');
+  let gateway=(el('cbsGatewayUrl').value||'').trim();
+  while(gateway.endsWith('/'))gateway=gateway.slice(0,-1);
   const data=el('dataOperacaoRtc').value;
   const regime=el('regimeRtc').value;
   const natureza=el('naturezaRtc').value;
-  const municipio=(el('municipioRtc').value||'').replace(/\\D/g,'');
+  const municipio=(el('municipioRtc').value||'').trim();
   const uf=(el('ufRtc').value||'').trim().toUpperCase();
   const cst=(el('cstRtc').value||'').trim();
   const cClassTrib=(el('cClassTribRtc').value||'').trim();
   const codigo=(el('nbsNcmRtc').value||'').trim();
   const base=Number(el('baseRtc').value);
-  if(!/^https:\\/\\//i.test(gateway)){setStatus('Informe o endereço HTTPS do gateway institucional no módulo de Apuração Assistida CBS.');return;}
+  const digits=value=>value.length>0&&[...value].every(ch=>ch>='0'&&ch<='9');
+  if(!gateway.startsWith('https://')){setStatus('Informe o endereço HTTPS do gateway institucional no módulo de Apuração Assistida CBS.');return;}
   if(!data||!regime||!natureza){setStatus('Informe data/hora, regime do fornecedor e natureza da operação.');return;}
   if(regime!=='regular'){setStatus('Este endpoint atende somente ao regime regular. O Simples Nacional exige o motor oficial específico; outras hipóteses precisam de análise própria. Nenhum cálculo foi executado.');return;}
-  if(!/^\\d{7}$/.test(municipio)||! /^[A-Z]{2}$/.test(uf)){setStatus('Informe o código IBGE de 7 dígitos e a UF do município da operação.');return;}
-  if(!/^\\d{3}$/.test(cst)||!/^\\d{6}$/.test(cClassTrib)){setStatus('Informe CST com 3 dígitos e cClassTrib com 6 dígitos, conforme as tabelas vigentes.');return;}
+  if(municipio.length!==7||!digits(municipio)||uf.length!==2||![...uf].every(ch=>ch>='A'&&ch<='Z')){setStatus('Informe o código IBGE de 7 dígitos e a UF do município da operação.');return;}
+  if(cst.length!==3||!digits(cst)||cClassTrib.length!==6||!digits(cClassTrib)){setStatus('Informe CST com 3 dígitos e cClassTrib com 6 dígitos, conforme as tabelas vigentes.');return;}
   if(!codigo||!Number.isFinite(base)||base<=0){setStatus('Informe NCM/NBS e uma base de cálculo positiva.');return;}
   const ano=Number(data.slice(0,4));
   const rates=[el('aliqIbsUf').value,el('aliqIbsMun').value,el('aliqCbs').value];
@@ -552,12 +554,12 @@ async function calcularReforma(){
     const summary=objects.map((x,i)=>{
       const errors=(x.erros||[]).map(e=>(e.code||'')+' '+(e.title||'')+' — '+(e.detail||'')).join(' | ');
       return 'Item '+(x.nObj||i+1)+': '+(x.estadoItem||'estado não informado')+(errors?' | '+errors:'')+(x.memoriaCalculo?' | Memória: '+x.memoriaCalculo:'');
-    }).join('\\n');
-    const total=result.total?'\\nTotais retornados: '+JSON.stringify(result.total,null,2):'';
+    }).join(String.fromCharCode(10));
+    const total=result.total?'\nTotais retornados: '+JSON.stringify(result.total,null,2):'';
     const notice=simulated?'RETORNO DO MOTOR OFICIAL MARCADO COMO SIMULAÇÃO. Não usar como cálculo fiscal definitivo.':
       allCalculated?'Retorno do motor oficial: todos os itens foram classificados como CALCULADO. Confira a memória e a vigência antes de qualquer uso fiscal.':
       'O motor retornou inconsistências, itens não implementados ou falhas. Não tratar como cálculo concluído.';
-    setStatus(notice+'\\n'+summary+total,allCalculated&&!simulated?'ok':'warning');
+    setStatus(notice+'\n'+summary+total,allCalculated&&!simulated?'ok':'warning');
   }catch(error){
     setStatus('Não foi possível calcular pelo motor oficial: '+error.message);
   }
