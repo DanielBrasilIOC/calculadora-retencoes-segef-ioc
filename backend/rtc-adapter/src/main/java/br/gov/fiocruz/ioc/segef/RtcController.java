@@ -22,8 +22,8 @@ public class RtcController {
     private final byte[] expectedToken;
 
     public RtcController(
-            @Value("\${RTC_SERVICE_TOKEN:}") String serviceToken,
-            @Value("\${RTC_ENGINE_URL:http://rtc-engine:8081}") String engineUrl) {
+            @Value("${RTC_SERVICE_TOKEN:}") String serviceToken,
+            @Value("${RTC_ENGINE_URL:http://rtc-engine:8081}") String engineUrl) {
         if (serviceToken.getBytes(StandardCharsets.UTF_8).length < 32) {
             throw new IllegalStateException("RTC_SERVICE_TOKEN must contain at least 32 bytes");
         }
