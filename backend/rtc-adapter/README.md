@@ -38,3 +38,20 @@ docker compose -f compose.yaml up -d
 No painel Cloudflare Zero Trust, configure o hostname público do túnel para encaminhar a `http://rtc-adapter:8080`. Aplique política Access ao hostname e restrinja o acesso ao público institucional previsto. No Worker, configure `RTC_ADAPTER_URL` com esse hostname HTTPS e cadastre o mesmo conteúdo de `secrets/rtc_service_token` como secret `RTC_SERVICE_TOKEN` usando `npx wrangler secret put RTC_SERVICE_TOKEN`.
 
 Não versionar `secrets/rtc_service_token`, o token do Tunnel, arquivos `.env` ou credenciais. A imagem do conector Tunnel usa tag mutável no exemplo de homologação; antes da produção, fixar versão/digest aprovado, definir rotação de segredo, backups, observabilidade e plano de rollback. Não usar o túnel de homologação como produção.
+
+
+## Homologação gratuita no GitHub Actions
+
+O workflow `.github/workflows/homologacao-rtc-github.yml` executa a homologação técnica em runner temporário hospedado pelo GitHub, sem servidor próprio, Cloudflare Tunnel ou credenciais reais. Ele:
+
+1. executa os testes do Worker e valida o bundle com `wrangler deploy --dry-run` (não publica);
+2. gera um token efêmero para o adaptador;
+3. constrói a imagem do motor oficial (incluindo testes upstream) e a imagem do adaptador;
+4. inicia motor e adaptador na rede Docker do runner, expondo o adaptador somente em `127.0.0.1` durante o job;
+5. confirma health check e rejeição de chamada sem token;
+6. envia ao motor, pelo adaptador autenticado, o cenário oficial de compras governamentais da União;
+7. publica os arquivos de evidência como artefato do workflow por 14 dias e encerra os containers.
+
+O workflow é acionado por atualização da branch de integração ou manualmente pela aba Actions. A execução consome a cota gratuita de GitHub Actions disponível no plano; não cria infraestrutura persistente. Verifique a cota do repositório antes de execuções repetidas.
+
+**Limite conhecido:** o Worker é testado e empacotado, mas a comunicação autenticada Worker → adaptador ainda não é exercitada ponta a ponta neste workflow, pois depende de um emissor/JWKS Cloudflare Access de homologação. O cenário real do motor é exercitado diretamente pelo adaptador. Nenhum resultado automatizado substitui a homologação fiscal da equipe do IOC.
