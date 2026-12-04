@@ -163,9 +163,9 @@ function signedDownloadHostAllowed(signedUrl, env) {
   return hosts.length > 0 && hosts.includes(signedUrl.hostname.toLowerCase());
 }
 
-async function readLimitedBody(response, maxBytes) {
+async function readLimitedBody(response, maxBytes, tooLargeCode = "RFB_RESULT_TOO_LARGE") {
   const declared = Number(response.headers.get("content-length") || 0);
-  if (declared > maxBytes) throw new Error("RFB_RESULT_TOO_LARGE");
+  if (declared > maxBytes) throw new Error(tooLargeCode);
   if (!response.body) {
     const text = await response.text();
     if (new TextEncoder().encode(text).byteLength > maxBytes) throw new Error("RFB_RESULT_TOO_LARGE");
@@ -237,12 +237,11 @@ async function handle(request, env) {
       }
       const declared = Number(request.headers.get("Content-Length") || 0);
       if (declared > MAX_REQUEST_BYTES) return json({ error: "REQUEST_TOO_LARGE" }, 413, origin, true);
-      const raw = await request.text();
-      if (new TextEncoder().encode(raw).byteLength > MAX_REQUEST_BYTES) return json({ error: "REQUEST_TOO_LARGE" }, 413, origin, true);
+      const raw = await readLimitedBody(request, MAX_REQUEST_BYTES, "REQUEST_TOO_LARGE");
       let input;
       try { input = JSON.parse(raw); } catch { return json({ error: "INVALID_JSON" }, 400, origin, true); }
       const service = String(input.service || "");
-      const cnpjBase = String(input.cnpjBase || "").replace(/\D/g, "");
+      const cnpjBase = String(input.cnpjBase || "").replace(/[.\\/\\-\\s]/g, "");
       if (!SERVICES.has(service)) return json({ error: "INVALID_SERVICE" }, 400, origin, true);
       if (!allowedCnpj(cnpjBase, env)) return json({ error: "CNPJ_NOT_ALLOWED", message: "CNPJ-base não autorizado na configuração institucional." }, 403, origin, true);
       const token = await getToken(env);
@@ -316,15 +315,17 @@ async function handle(request, env) {
     return json({ error: "NOT_FOUND" }, 404, origin, true);
   } catch (error) {
     const status = error.message === "RFB_CREDENTIALS_NOT_CONFIGURED" || error.message === "TICKET_SIGNING_NOT_CONFIGURED" ? 503 :
-      error.message === "RFB_RESULT_TOO_LARGE" ? 413 : (error.status || 502);
-    const code = error.message === "RFB_RESULT_TOO_LARGE" ? "RFB_RESULT_TOO_LARGE" :
+      (error.message === "RFB_RESULT_TOO_LARGE" || error.message === "REQUEST_TOO_LARGE") ? 413 : (error.status || 502);
+    const code = error.message === "REQUEST_TOO_LARGE" ? "REQUEST_TOO_LARGE" : error.message === "RFB_RESULT_TOO_LARGE" ? "RFB_RESULT_TOO_LARGE" :
       error.message === "RFB_INVALID_JSON" ? "RFB_INVALID_JSON" :
       error.message === "RFB_AUTH_FAILED" ? "RFB_AUTH_FAILED" : "INTEGRATION_ERROR";
     const message = code === "RFB_AUTH_FAILED"
       ? "Falha na autenticação com a Receita Federal. Confira o ambiente e a configuração das credenciais."
       : code === "RFB_RESULT_TOO_LARGE"
         ? "O arquivo de retorno excede o limite de tamanho permitido."
-        : "Não foi possível concluir a operação com a Receita Federal.";
+        : code === "REQUEST_TOO_LARGE"
+          ? "O corpo da requisição excede o limite de tamanho permitido."
+          : "Não foi possível concluir a operação com a Receita Federal.";
     return json({ error: code, message }, status, origin, true);
   }
 }
