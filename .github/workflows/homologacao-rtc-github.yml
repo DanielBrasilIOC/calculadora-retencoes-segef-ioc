@@ -46,7 +46,7 @@ jobs:
           chmod 600 backend/rtc-adapter/secrets/rtc_service_token
           echo "CLOUDFLARE_TUNNEL_TOKEN=not-used-in-github-ci" >> "$GITHUB_ENV"
 
-      - name: Expor adaptador somente em localhost no runner
+      - name: Configurar adaptador para teste isolado
         run: |
           token="$(cat backend/rtc-adapter/secrets/rtc_service_token)"
           echo "::add-mask::$token"
@@ -54,8 +54,6 @@ jobs:
           cat > /tmp/rtc-ci-override.yaml <<'YAML'
           services:
             rtc-adapter:
-              ports:
-                - "127.0.0.1:18080:8080"
               environment:
                 RTC_SERVICE_TOKEN: ${RTC_CI_SERVICE_TOKEN}
                 RTC_SERVICE_TOKEN_FILE: ""
@@ -74,10 +72,12 @@ jobs:
             -f /tmp/rtc-ci-override.yaml \
             up -d rtc-engine rtc-adapter
 
-      - name: Aguardar health check do adaptador
+      - name: Aguardar health check do adaptador na rede interna
         run: |
           for attempt in $(seq 1 90); do
-            if curl --fail --silent http://127.0.0.1:18080/actuator/health > /tmp/rtc-health.json; then
+            if docker run --rm --network rtc-homologacao_rtc-private \
+              curlimages/curl:8.12.1 --fail --silent \
+              http://rtc-adapter:8080/actuator/health > /tmp/rtc-health.json; then
               cat /tmp/rtc-health.json
               exit 0
             fi
@@ -88,9 +88,10 @@ jobs:
 
       - name: Verificar bloqueio sem token
         run: |
-          status=$(curl --silent --output /tmp/rtc-unauthorized.json --write-out '%{http_code}' \
+          status=$(docker run --rm --network rtc-homologacao_rtc-private \
+            curlimages/curl:8.12.1 --silent --output /dev/null --write-out '%{http_code}' \
             -H 'Content-Type: application/json' \
-            -d '{"id":"ci-auth-check"}' http://127.0.0.1:18080/internal/rtc/calculate)
+            -d '{"id":"ci-auth-check"}' http://rtc-adapter:8080/internal/rtc/calculate)
           test "$status" = "401"
           echo "Adaptador: requisição sem token recusada (401)." > artifacts/seguranca-adaptador.txt
 
@@ -121,19 +122,25 @@ jobs:
             }]
           }
           JSON
-          status=000
-          for attempt in $(seq 1 60); do
-            status=$(curl --silent --output artifacts/resultado-cenario-oficial.json --write-out '%{http_code}' \
-              -H "Authorization: Bearer $token" -H 'Content-Type: application/json' \
-              --data-binary @/tmp/rtc-oficial-input.json \
-              http://127.0.0.1:18080/internal/rtc/calculate || true)
-            test "$status" = "200" && break
-            sleep 5
-          done
-          echo "HTTP $status" > artifacts/status-cenario-oficial.txt
-          test "$status" = "200"
+          docker run --rm --network rtc-homologacao_rtc-private \
+            -e RTC_TOKEN="$token" \
+            -v "$PWD/artifacts:/artifacts" \
+            -v /tmp/rtc-oficial-input.json:/tmp/rtc-oficial-input.json:ro \
+            --entrypoint sh curlimages/curl:8.12.1 -c '
+              status=000
+              for attempt in $(seq 1 60); do
+                status=$(curl --silent --output /artifacts/resultado-cenario-oficial.json --write-out "%{http_code}" \
+                  -H "Authorization: Bearer $RTC_TOKEN" -H "Content-Type: application/json" \
+                  --data-binary @/tmp/rtc-oficial-input.json \
+                  http://rtc-adapter:8080/internal/rtc/calculate || true)
+                test "$status" = "200" && break
+                sleep 5
+              done
+              echo "HTTP $status" > /artifacts/status-cenario-oficial.txt
+              test "$status" = "200"
+              echo "Cenário oficial União (compras governamentais): resposta recebida pelo adaptador." >> /artifacts/status-cenario-oficial.txt
+            '
           python -c "import json; d=json.load(open('artifacts/resultado-cenario-oficial.json')); assert isinstance(d, dict) and len(d)>0"
-          echo "Cenário oficial União (compras governamentais): resposta JSON recebida pelo adaptador." >> artifacts/status-cenario-oficial.txt
 
       - name: Registrar escopo e limites
         if: always()
@@ -142,7 +149,7 @@ jobs:
           Execução temporária no runner hospedado do GitHub Actions.
           Sem deploy, sem publicação de serviço, sem Cloudflare Tunnel e sem credenciais reais.
           O Worker foi validado por testes automatizados e bundle dry-run.
-          O motor oficial e o adaptador foram iniciados juntos; o cenário oficial foi enviado pelo adaptador.
+          O motor oficial e o adaptador foram iniciados juntos em rede Docker interna; o cenário oficial foi enviado pelo adaptador.
           A integração ponta a ponta Worker -> adaptador -> motor ainda depende de teste autenticado do Worker com identidade Cloudflare Access de homologação.
           Os resultados são evidência técnica automatizada, não homologação fiscal do IOC.
           EOF
