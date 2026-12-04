@@ -241,7 +241,7 @@ async function handle(request, env) {
       let input;
       try { input = JSON.parse(raw); } catch { return json({ error: "INVALID_JSON" }, 400, origin, true); }
       const service = String(input.service || "");
-      const cnpjBase = String(input.cnpjBase || "").replace(/[.\\/\\-\\s]/g, "");
+      const cnpjBase = String(input.cnpjBase || "").replace(/[.\/\s-]/g, "");
       if (!SERVICES.has(service)) return json({ error: "INVALID_SERVICE" }, 400, origin, true);
       if (!allowedCnpj(cnpjBase, env)) return json({ error: "CNPJ_NOT_ALLOWED", message: "CNPJ-base não autorizado na configuração institucional." }, 403, origin, true);
       const token = await getToken(env);
