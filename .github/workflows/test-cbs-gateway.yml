@@ -1,14 +1,6 @@
 name: Validate CBS gateway
 
 on:
-  push:
-    branches: [main, "feature/receita-cbs-secure-backend"]
-    paths:
-      - "backend/cbs-gateway/**"
-      - "backend/rtc-adapter/**"
-      - "backend/rtc-engine/**"
-      - "index.html"
-      - ".github/workflows/test-cbs-gateway.yml"
   pull_request:
     paths:
       - "backend/cbs-gateway/**"
@@ -16,6 +8,10 @@ on:
       - "backend/rtc-engine/**"
       - "index.html"
       - ".github/workflows/test-cbs-gateway.yml"
+
+concurrency:
+  group: rtc-cbs-validation-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 jobs:
   validate:
