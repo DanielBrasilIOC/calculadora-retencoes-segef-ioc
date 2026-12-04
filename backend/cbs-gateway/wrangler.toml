@@ -16,6 +16,6 @@ RFB_SIGNED_DOWNLOAD_HOSTS = ""
 
 # Required secrets/vars are configured in the Cloudflare dashboard:
 # RFB_CLIENT_ID, RFB_CLIENT_SECRET, TICKET_SIGNING_SECRET,
-# ACCESS_TEAM_DOMAIN, ACCESS_AUD, ALLOWED_CNPJ_BASES.
+# ACCESS_TEAM_DOMAIN, ACCESS_AUD, ALLOWED_CNPJ_BASES, USER_CNPJ_BASES.
 # Set RFB_SIGNED_DOWNLOAD_HOSTS only to the exact hostnames confirmed for the
 # selected Receita environment. Generate TICKET_SIGNING_SECRET with >=32 random bytes.
