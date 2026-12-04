@@ -16,12 +16,14 @@ Retaguarda da aplicação web. As credenciais da Receita e a chave HMAC usada pa
 Variáveis:
 - ACCESS_TEAM_DOMAIN
 - ACCESS_AUD
-- ALLOWED_CNPJ_BASES — bases de 8 dígitos separadas por vírgula.
+- ALLOWED_CNPJ_BASES — allowlist global de bases de 8 dígitos separadas por vírgula.
+- USER_CNPJ_BASES (secret JSON) — mapa obrigatório do claim sub do Cloudflare Access para as bases autorizadas daquele usuário. Exemplo ilustrativo: {"sub-do-usuario-1":["12345678"]}. Use os subjects reais emitidos pelo Access; não use e-mail como chave se o claim sub for diferente.
 - APP_ORIGIN — origem exata do frontend.
 - RFB_CBS_API_BASE e RFB_TOKEN_URL. O endereço do token deve ser configurado a partir do manual técnico atual do Receita Integra; a documentação pública das APIs CBS não informa essa URL, portanto o projeto não presume um endpoint.
 - RFB_SIGNED_DOWNLOAD_HOSTS — lista separada por vírgula de hosts exatos autorizados para o arquivo pré-assinado. Não usar curingas.
 
 Secrets:
+- USER_CNPJ_BASES
 - RFB_CLIENT_ID
 - RFB_CLIENT_SECRET
 - TICKET_SIGNING_SECRET — chave aleatória com pelo menos 32 bytes de entropia. A perda/rotação invalida as referências de tíquete ainda ativas.
@@ -39,7 +41,7 @@ npx wrangler secret put TICKET_SIGNING_SECRET
 
 - JWT do Cloudflare Access validado por issuer e audience; o identificador obrigatório é o claim sub.
 - CORS por origem exata.
-- CNPJ-base permitido por allowlist.
+- CNPJ-base permitido pela allowlist global e pela atribuição individual USER_CNPJ_BASES vinculada ao subject do JWT.
 - Tíquete devolvido ao browser é uma referência assinada, com validade de 48 horas, e vinculada ao usuário/CNPJ-base/serviço. Tíquetes antigos em formato bruto não são aceitos.
 - Corpo JSON de abertura limitado a 4 KiB.
 - Download apenas via HTTPS, hostname exato na allowlist, porta 443, sem userinfo/hash e sem seguir redirecionamentos.
