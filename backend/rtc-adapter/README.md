@@ -19,3 +19,22 @@ O token é comparado em tempo constante. O serviço não permite selecionar host
 
 ## Testes
 `mvn test` valida rejeição sem token, JSON vazio e indisponibilidade do motor sem exposição de detalhes técnicos.
+
+
+## Ambiente controlado com Docker Compose
+
+O arquivo `compose.yaml` sobe motor, adaptador e conector Cloudflare Tunnel. O motor e o adaptador ficam somente na rede Docker interna; nenhuma porta é publicada no host. O conector Tunnel tem uma segunda rede com saída para estabelecer o túnel.
+
+Preparação no host de homologação:
+
+```sh
+mkdir -p secrets
+openssl rand -hex 32 > secrets/rtc_service_token
+export CLOUDFLARE_TUNNEL_TOKEN='token-do-tunel-de-homologacao'
+docker compose -f compose.yaml build
+docker compose -f compose.yaml up -d
+```
+
+No painel Cloudflare Zero Trust, configure o hostname público do túnel para encaminhar a `http://rtc-adapter:8080`. Aplique política Access ao hostname e restrinja o acesso ao público institucional previsto. No Worker, configure `RTC_ADAPTER_URL` com esse hostname HTTPS e cadastre o mesmo conteúdo de `secrets/rtc_service_token` como secret `RTC_SERVICE_TOKEN` usando `npx wrangler secret put RTC_SERVICE_TOKEN`.
+
+Não versionar `secrets/rtc_service_token`, o token do Tunnel, arquivos `.env` ou credenciais. A imagem do conector Tunnel usa tag mutável no exemplo de homologação; antes da produção, fixar versão/digest aprovado, definir rotação de segredo, backups, observabilidade e plano de rollback. Não usar o túnel de homologação como produção.
