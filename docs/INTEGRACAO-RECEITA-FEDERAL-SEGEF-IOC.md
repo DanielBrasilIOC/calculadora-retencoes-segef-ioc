@@ -142,3 +142,14 @@ Foi criada na branch `feature/receita-cbs-secure-backend` a primeira implementa�
 **Situação:** código preparado em branch e sujeito a validação automatizada/revisão. Não está implantado em infraestrutura Cloudflare, não contém credenciais e não executou chamadas reais à Receita. A ativação depende da autorização institucional, da criação do Worker/hostname, da política Cloudflare Access, do cadastro de segredos e da confirmação do CNPJ-base e do ambiente oficial de teste.
 
 A interface web permanece sem acesso à Receita enquanto o gateway não estiver implantado e configurado. O cálculo IBS/CBS continua sendo simulação aritmética; a integração do motor oficial de cálculo local é uma frente distinta e ainda não está conectada.
+
+
+## 11. Resultado da avaliação do motor oficial RTC (04/12/2026)
+
+Foi realizada leitura direta do README, pom.xml, LICENSE, docs/exemplos.md e CHANGELOG.md do repositório oficial calculadora-rtc-regime-regular. A versão identificada no pom.xml é 1.7.3; o projeto requer Java 25, Spring Boot 4.1.2 e banco SQLite gerado pelo Flyway para o perfil offline. A licença indicada é MIT, devendo o aviso de copyright/licença ser preservado se houver redistribuição de cópias ou partes substanciais.
+
+A avaliação detalhada, endpoints, estados de cálculo, cuidados com aliquotasNominais, arquitetura proposta e plano de homologação estão em [docs/AVALIACAO-MOTOR-OFICIAL-RTC.md](AVALIACAO-MOTOR-OFICIAL-RTC.md).
+
+**Decisão técnica preliminar:** adotar o motor oficial como serviço Java isolado e acessá-lo por backend autenticado. Não tentar executar o motor Java dentro do Cloudflare Worker nem chamar serviço de cálculo sem autenticação diretamente do GitHub Pages. O endpoint de observabilidade é o candidato inicial para análise por item; os estados CALCULADO, CALCULO_SIMULADO, INCONSISTENCIA_ENTRADA, NAO_IMPLEMENTADO e FALHA_TECNICA precisam ser preservados na interface.
+
+**Status:** avaliação documental concluída; código oficial ainda não foi incorporado, compilado, implantado ou homologado no ambiente SEGEF/IOC. O módulo IBS/CBS não deve ser anunciado como cálculo oficial integrado até a execução dos testes e homologação funcional/fiscal.
