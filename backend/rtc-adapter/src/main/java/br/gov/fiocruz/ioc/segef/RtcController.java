@@ -1,6 +1,7 @@
 package br.gov.fiocruz.ioc.segef;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import java.net.http.HttpClient;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.time.Duration;
@@ -8,6 +9,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.client.RestClient;
@@ -20,14 +22,20 @@ public class RtcController {
     private final byte[] expectedToken;
 
     public RtcController(
-            @Value("${RTC_SERVICE_TOKEN:}") String serviceToken,
-            @Value("${RTC_ENGINE_URL:http://rtc-engine:8081}") String engineUrl) {
+            @Value("\${RTC_SERVICE_TOKEN:}") String serviceToken,
+            @Value("\${RTC_ENGINE_URL:http://rtc-engine:8081}") String engineUrl) {
         if (serviceToken.getBytes(StandardCharsets.UTF_8).length < 32) {
             throw new IllegalStateException("RTC_SERVICE_TOKEN must contain at least 32 bytes");
         }
         this.expectedToken = serviceToken.getBytes(StandardCharsets.UTF_8);
+        HttpClient httpClient = HttpClient.newBuilder()
+                .connectTimeout(Duration.ofSeconds(5))
+                .build();
+        JdkClientHttpRequestFactory requestFactory = new JdkClientHttpRequestFactory(httpClient);
+        requestFactory.setReadTimeout(Duration.ofSeconds(30));
         this.client = RestClient.builder()
                 .baseUrl(engineUrl.replaceAll("/+$", "") + "/api/calculadora")
+                .requestFactory(requestFactory)
                 .build();
     }
 
