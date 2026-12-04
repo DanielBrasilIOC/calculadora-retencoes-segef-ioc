@@ -48,7 +48,9 @@ jobs:
 
       - name: Expor adaptador somente em localhost no runner
         run: |
-          echo "RTC_CI_SERVICE_TOKEN=$(cat backend/rtc-adapter/secrets/rtc_service_token)" >> "$GITHUB_ENV"
+          token="$(cat backend/rtc-adapter/secrets/rtc_service_token)"
+          echo "::add-mask::$token"
+          echo "RTC_CI_SERVICE_TOKEN=$token" >> "$GITHUB_ENV"
           cat > /tmp/rtc-ci-override.yaml <<'YAML'
           services:
             rtc-adapter:
