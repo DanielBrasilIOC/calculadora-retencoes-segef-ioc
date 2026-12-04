@@ -48,11 +48,15 @@ jobs:
 
       - name: Expor adaptador somente em localhost no runner
         run: |
+          export RTC_CI_SERVICE_TOKEN="$(cat backend/rtc-adapter/secrets/rtc_service_token)"
           cat > /tmp/rtc-ci-override.yaml <<'YAML'
           services:
             rtc-adapter:
               ports:
                 - "127.0.0.1:18080:8080"
+              environment:
+                RTC_SERVICE_TOKEN: ${RTC_CI_SERVICE_TOKEN}
+                RTC_SERVICE_TOKEN_FILE: ""
             cloudflared:
               profiles: ["disabled-in-ci"]
           YAML
@@ -143,7 +147,7 @@ jobs:
 
       - name: Anexar evidências
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: relatorio-homologacao-rtc
           path: artifacts/
