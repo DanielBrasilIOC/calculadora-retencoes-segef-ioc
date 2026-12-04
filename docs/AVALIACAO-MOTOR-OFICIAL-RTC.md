@@ -72,9 +72,9 @@ A página GitHub Pages não deve conter credenciais ou apontar diretamente para 
 
 ## 7. Situação da incorporação
 
-Nesta etapa foi realizada a avaliação documental e técnica do repositório oficial. O código-fonte não foi clonado nem copiado para o repositório SEGEF/IOC; o serviço Java não foi compilado, executado ou implantado; não houve chamada real à API, homologação nem validação de cálculo com documentos fiscais do IOC.
+A avaliação documental foi seguida pela preparação do serviço isolado e do adaptador autenticado, descritos na seção 9. O repositório SEGEF/IOC contém Dockerfile que fixa a release/commit oficial, gera a base SQLite e executa a suíte upstream durante o build; contém também adaptador Java 25 e rota autenticada no Worker. O frontend foi alterado para remover a multiplicação aritmética local e enviar operações estruturadas ao gateway.
 
-A próxima entrega técnica é criar o serviço de execução isolado e um adaptador autenticado no backend, depois de fixar a versão oficial e preparar o ambiente de teste. Não declarar o módulo como integrado até que testes automatizados, homologação funcional e validação fiscal estejam concluídos.
+Ainda não houve build Docker/Maven confirmado, execução bem-sucedida da suíte, deploy do motor/adaptador, chamada real ou homologação com documentos fiscais do IOC. O GitHub Actions está configurado para executar essas validações, mas o resultado do commit atual permanece pendente. Não declarar o módulo como homologado ou disponível em produção até que os testes automatizados, a integração real e a validação fiscal estejam concluídos.
 
 ## 8. Fontes consultadas
 
