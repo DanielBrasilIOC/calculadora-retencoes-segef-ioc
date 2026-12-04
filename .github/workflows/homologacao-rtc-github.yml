@@ -9,6 +9,14 @@ on:
       - "backend/rtc-adapter/**"
       - "backend/cbs-gateway/**"
       - ".github/workflows/homologacao-rtc-github.yml"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "backend/rtc-engine/**"
+      - "backend/rtc-adapter/**"
+      - "backend/cbs-gateway/**"
+      - ".github/workflows/homologacao-rtc-github.yml"
   workflow_dispatch:
 
 permissions:
