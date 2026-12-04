@@ -32,10 +32,28 @@ A documentação da Receita usa storage.exemplo.gov.br como exemplo ilustrativo 
 
 Configure os secrets sem incluí-los no Git:
 ```sh
+npx wrangler secret put USER_CNPJ_BASES
 npx wrangler secret put RFB_CLIENT_ID
 npx wrangler secret put RFB_CLIENT_SECRET
 npx wrangler secret put TICKET_SIGNING_SECRET
 ```
+
+## Endpoints CBS conferidos na documentação pública
+
+A base de produção documentada é https://api.receitafederal.gov.br/apuracao-cbs/v2. O gateway monta as rotas abaixo, com CNPJ-base de oito dígitos e corpo JSON contendo urlRetorno vazio:
+
+- POST /debitos/{cnpj}
+- POST /creditos/{cnpj}
+- POST /pagamentos/{cnpj}
+- POST /recolhimentos/{cnpj}
+- GET /situacao/{tiqueteSolicitacao}
+- GET /download/{tiqueteSolicitacao}
+
+A abertura retorna HTTP 201 com tiqueteSolicitacao e, quando disponível, tEASegundos. A situação retorna PENDENTE, EM_PROCESSAMENTO, CONCLUIDA, ERRO ou EXPIRADA. O arquivo final é JSON UTF-8; o download da urlAssinada é GET direto, sem Bearer Token nem headers adicionais.
+
+**Ponto ainda não confirmado:** a documentação pública CBS orienta obter o token pelo Receita Integra, mas remete ao manual técnico para credenciais e autenticação. Ela não publica a URL OAuth/token. Por isso RFB_TOKEN_URL não recebe um valor presumido no wrangler.toml; precisa ser preenchida com o endereço e os parâmetros exatamente como constarem no manual técnico vigente. O código valida que o endereço configurado seja HTTPS.
+
+Referências: https://docs.receitafederal.gov.br/apuracao-cbs/debito.html, https://docs.receitafederal.gov.br/apuracao-cbs/credito.html, https://docs.receitafederal.gov.br/apuracao-cbs/pagamentos.html, https://docs.receitafederal.gov.br/apuracao-cbs/recolhimentos.html, https://docs.receitafederal.gov.br/apuracao-cbs/situacao-solicitacao.html, https://docs.receitafederal.gov.br/apuracao-cbs/download.html e https://docs.receitafederal.gov.br/apuracao-cbs/guiaapiassincrona.html.
 
 ## Segurança implementada
 
