@@ -5,7 +5,9 @@ compatibility_date = "2026-11-23"
 # Configure a custom hostname for this Worker and protect it with Cloudflare Access.
 # Keep all credentials and signing keys as Worker secrets, never as vars.
 [vars]
-RFB_TOKEN_URL = "https://api.receitafederal.gov.br/token"
+# Configure RFB_TOKEN_URL from the current official Receita Integra technical manual.
+# The public CBS API guide does not publish the OAuth token endpoint URL.
+RFB_TOKEN_URL = ""
 RFB_CBS_API_BASE = "https://api.receitafederal.gov.br/apuracao-cbs/v2"
 APP_ORIGIN = "https://danielbrasilioc.github.io"
 # Deliberately empty until Receita/official storage hostname is confirmed.
