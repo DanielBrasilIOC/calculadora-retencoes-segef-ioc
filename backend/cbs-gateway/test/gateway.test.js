@@ -5,7 +5,7 @@ import worker from "../src/index.js";
 
 const issuer = "https://segef-test.cloudflareaccess.com";
 const audience = "segef-test-audience";
-const origin = "https://danielbrasilIOC.github.io";
+const origin = "https://danielbrasilioc.github.io";
 const signingSecret = "test-only-signing-secret-at-least-32-bytes";
 let privateKey;
 let publicJwk;
@@ -23,6 +23,7 @@ const env = {
   RFB_TOKEN_URL: "https://api.receitafederal.gov.br/token",
   RFB_SIGNED_DOWNLOAD_HOSTS: "storage.receita.test",
   ALLOWED_CNPJ_BASES: "12345678",
+  USER_CNPJ_BASES: JSON.stringify({ "user-1": ["12345678"] }),
   TICKET_SIGNING_SECRET: signingSecret
 };
 
