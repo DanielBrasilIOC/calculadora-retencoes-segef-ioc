@@ -11,6 +11,17 @@ A integração deve preservar os módulos existentes (IRRF, CSLL, PIS/Pasep, Cof
 
 ## 2. Fontes oficiais e componentes identificados
 
+### 2.0 Quadro de incorporação dos três repositórios oficiais
+
+| Repositório oficial | Linguagem | Situação no projeto SEGEF/IOC | Integração pretendida |
+|---|---|---|---|
+| [calculadora-rtc-regime-regular](https://github.com/ReceitaFederal/calculadora-rtc-regime-regular) | Java | **Não incorporado ao código da calculadora** | Avaliar e integrar o motor oficial de cálculo de CBS, IBS e Imposto Seletivo, incluindo consultas às tabelas tributárias e validações de documentos fiscais. |
+| [calculadora-rtc-simples-nacional](https://github.com/ReceitaFederal/calculadora-rtc-simples-nacional) | Java | **Não incorporado ao código da calculadora** | Avaliar e integrar as regras específicas de cálculo de CBS e IBS para contribuintes optantes pelo Simples Nacional. |
+| [calculadora-rtc-gerador-danfse](https://github.com/ReceitaFederal/calculadora-rtc-gerador-danfse) | Go | **Não incorporado ao código da calculadora** | Avaliar a geração e a validação do DANFSe em PDF a partir do XML da NFS-e, como recurso auxiliar de visualização e conferência. |
+
+**Nota de status:** os três projetos estão identificados e documentados como componentes oficiais a serem avaliados para integração. Nesta etapa, seus códigos-fonte ainda não foram incorporados ao repositório SEGEF/IOC, nem foram executados, adaptados ou homologados no ambiente institucional. A inclusão nesta documentação não deve ser interpretada como funcionalidade já disponível.
+
+
 ### 2.1 Calculadora de Tributos — regime regular
 
 - Repositório: https://github.com/ReceitaFederal/calculadora-rtc-regime-regular
@@ -115,3 +126,47 @@ Esta documentação registra fontes e arquitetura proposta. **Não significa que
 - Calculadora RTC Simples Nacional: https://github.com/ReceitaFederal/calculadora-rtc-simples-nacional
 - Gerador DANFSe: https://github.com/ReceitaFederal/calculadora-rtc-gerador-danfse
 - SVRS — API Conformidade Fácil: https://dfe-portal.svrs.rs.gov.br/DFE/Noticias/2505
+
+
+## 10. Implementação técnica do gateway (23/11/2026)
+
+Foi criada na branch `feature/receita-cbs-secure-backend` a primeira implementação do gateway Cloudflare Worker em `backend/cbs-gateway/`, com:
+- autenticação OAuth2 Client Credentials no endpoint Receita Integra;
+- rotas para abrir consultas de débitos, créditos, pagamentos e recolhimentos;
+- consulta de situação e download do retorno JSON;
+- verificação de JWT Cloudflare Access, CORS por origem e lista de CNPJ-base permitidos;
+- tratamento da URL assinada somente no servidor, sem retorná-la ao navegador;
+- interface da calculadora para informar o gateway, abrir consulta, acompanhar o tíquete e visualizar o JSON recebido;
+- workflow de CI para validar o bundle do Worker.
+
+**Situação:** código preparado em branch e sujeito a validação automatizada/revisão. Não está implantado em infraestrutura Cloudflare, não contém credenciais e não executou chamadas reais à Receita. A ativação depende da autorização institucional, da criação do Worker/hostname, da política Cloudflare Access, do cadastro de segredos e da confirmação do CNPJ-base e do ambiente oficial de teste.
+
+A interface web permanece sem acesso à Receita enquanto o gateway não estiver implantado e configurado. O cálculo IBS/CBS continua sendo simulação aritmética; a integração do motor oficial de cálculo local é uma frente distinta e ainda não está conectada.
+
+
+## 11. Resultado da avaliação do motor oficial RTC (04/12/2026)
+
+Foi realizada leitura direta do README, pom.xml, LICENSE, docs/exemplos.md e CHANGELOG.md do repositório oficial calculadora-rtc-regime-regular. A versão identificada no pom.xml é 1.7.3; o projeto requer Java 25, Spring Boot 4.1.2 e banco SQLite gerado pelo Flyway para o perfil offline. A licença indicada é MIT, devendo o aviso de copyright/licença ser preservado se houver redistribuição de cópias ou partes substanciais.
+
+A avaliação detalhada, endpoints, estados de cálculo, cuidados com aliquotasNominais, arquitetura proposta e plano de homologação estão em [docs/AVALIACAO-MOTOR-OFICIAL-RTC.md](AVALIACAO-MOTOR-OFICIAL-RTC.md).
+
+**Decisão técnica preliminar:** adotar o motor oficial como serviço Java isolado e acessá-lo por backend autenticado. Não tentar executar o motor Java dentro do Cloudflare Worker nem chamar serviço de cálculo sem autenticação diretamente do GitHub Pages. O endpoint de observabilidade é o candidato inicial para análise por item; os estados CALCULADO, CALCULO_SIMULADO, INCONSISTENCIA_ENTRADA, NAO_IMPLEMENTADO e FALHA_TECNICA precisam ser preservados na interface.
+
+**Status:** avaliação documental concluída; código oficial ainda não foi incorporado, compilado, implantado ou homologado no ambiente SEGEF/IOC. O módulo IBS/CBS não deve ser anunciado como cálculo oficial integrado até a execução dos testes e homologação funcional/fiscal.
+
+
+## 12. Conferência dos contratos públicos das APIs CBS (04/12/2026)
+
+A conferência das páginas individuais da documentação pública confirmou a base de produção https://api.receitafederal.gov.br/apuracao-cbs/v2 e os caminhos:
+- POST /debitos/{cnpj}
+- POST /creditos/{cnpj}
+- POST /pagamentos/{cnpj}
+- POST /recolhimentos/{cnpj}
+- GET /situacao/{tiqueteSolicitacao}
+- GET /download/{tiqueteSolicitacao}
+
+O CNPJ no caminho é a base de oito dígitos. O corpo de abertura contém urlRetorno; quando não houver webhook, deve ser enviada como string vazia. A abertura aceita HTTP 201 e retorna tiqueteSolicitacao e tEASegundos quando disponível. A situação documenta os estados PENDENTE, EM_PROCESSAMENTO, CONCLUIDA, ERRO e EXPIRADA. O arquivo final é JSON UTF-8; a URL assinada é consumida por GET sem Bearer Token e sem headers adicionais.
+
+**Pendência de contrato:** a documentação pública da apuração CBS não publica o endpoint OAuth de token. Ela remete ao manual técnico do Receita Integra. Por isso, o Worker não presume mais que a URL seja /token: RFB_TOKEN_URL fica sem valor no arquivo de configuração e precisa ser preenchida a partir do manual oficial vigente. O mesmo cuidado vale para o hostname real do storage usado na urlAssinada: o host ilustrativo storage.exemplo.gov.br não foi tratado como hostname oficial. O Worker recusa download enquanto a allowlist explícita de hosts estiver vazia.
+
+Referências públicas: páginas de débitos, créditos, pagamentos, recolhimentos, situação, download e regras comuns da Receita Federal.

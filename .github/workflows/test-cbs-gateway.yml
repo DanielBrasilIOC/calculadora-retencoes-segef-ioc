@@ -1,0 +1,52 @@
+name: Validate CBS gateway
+
+on:
+  pull_request:
+    paths:
+      - "backend/cbs-gateway/**"
+      - "backend/rtc-adapter/**"
+      - "backend/rtc-engine/**"
+      - "index.html"
+      - ".github/workflows/test-cbs-gateway.yml"
+
+concurrency:
+  group: rtc-cbs-validation-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend/cbs-gateway
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: Run security and functional tests
+        run: npm test
+      - name: Validate Worker bundle
+        run: npx wrangler deploy --dry-run
+
+  validate-rtc-adapter:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+      - name: Test authenticated RTC adapter
+        working-directory: backend/rtc-adapter
+        run: mvn -B test
+
+  build-official-rtc-engine:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Build official Java 25 engine image and run upstream tests
+        run: docker build --progress=plain -t segef-rtc-engine:ci -f backend/rtc-engine/Dockerfile .

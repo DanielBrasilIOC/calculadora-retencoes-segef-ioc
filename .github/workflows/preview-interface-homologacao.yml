@@ -1,0 +1,90 @@
+name: Prévia da interface — homologação SEGEF/IOC
+
+on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "index.html"
+      - "vendor/**"
+      - ".github/workflows/preview-interface-homologacao.yml"
+      - "docs/homologacao/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: preview-interface-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  empacotar-interface:
+    name: Validar e empacotar interface isolada
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Obter código da branch em homologação
+        uses: actions/checkout@v5
+
+      - name: Validar página e bibliotecas locais
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s index.html
+          test -s vendor/pdfjs/pdf.mjs
+          test -s vendor/pdfjs/pdf.worker.mjs
+          test -s vendor/tesseract/tesseract.min.js
+          test -s vendor/tesseract/worker.min.js
+          test -s vendor/tessdata/por.traineddata.gz
+          test -d vendor/tesseract-core
+          grep -q 'Calculadora de Retenções' index.html
+          grep -q 'calcularReforma' index.html
+          grep -q 'solicitarConsultaCBS' index.html
+          echo "Página principal e dependências locais encontradas."
+
+      - name: Montar pacote isolado de homologação
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          cp index.html dist/
+          cp -R vendor dist/
+          cat > dist/LEIA-ME-HOMOLOGACAO.txt <<'EOF'
+          CALCULADORA SEGEF/IOC — PACOTE DE HOMOLOGAÇÃO DA INTERFACE
+
+          Este pacote separa a interface do Dashboard Financeiro. Não é ambiente
+          produtivo, não contém credenciais e não configura conexão automática
+          com a Receita Federal nem com o motor RTC.
+
+          COMO ABRIR NO WINDOWS:
+          1. Extraia todo o conteúdo do pacote para uma pasta local.
+          2. Abra o PowerShell nessa pasta.
+          3. Execute: py -m http.server 8000
+          4. Acesse: http://localhost:8000
+          5. Para encerrar, pressione Ctrl+C no PowerShell.
+
+          Se o comando py não existir, instale/ utilize Python 3 e execute:
+          python -m http.server 8000
+
+          PRIVACIDADE E SEGURANÇA:
+          - A leitura de XML/PDF desta interface é realizada no navegador.
+          - Não use documentos reais com dados pessoais ou fiscais nesta fase.
+          - Não informe tokens, senhas, client secrets ou credenciais na página.
+          - O gateway CBS/RTC não está habilitado por este pacote.
+          - Não use os resultados para retenção, liquidação ou pagamento.
+
+          O repositório é público. O artefato não é privado nem constitui controle
+          de acesso individual; seu conteúdo pode ser acessível a quem tenha
+          acesso ao repositório. Ele expira automaticamente após 14 dias.
+          EOF
+          printf 'Commit: %s\nBranch: %s\n' "$GITHUB_SHA" "$GITHUB_REF_NAME" > dist/BUILD-INFO.txt
+          du -sh dist
+
+      - name: Publicar pacote temporário de homologação
+        uses: actions/upload-artifact@v6
+        with:
+          name: calculadora-segef-ioc-homologacao-interface
+          path: dist/
+          if-no-files-found: error
+          retention-days: 14

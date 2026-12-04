@@ -1,0 +1,26 @@
+name = "segef-cbs-gateway"
+main = "src/index.js"
+compatibility_date = "2026-11-23"
+
+# Configure a custom hostname for this Worker and protect it with Cloudflare Access.
+# Keep all credentials and signing keys as Worker secrets, never as vars.
+[vars]
+# Configure RFB_TOKEN_URL from the current official Receita Integra technical manual.
+# The public CBS API guide does not publish the OAuth token endpoint URL.
+RFB_TOKEN_URL = ""
+RFB_CBS_API_BASE = "https://api.receitafederal.gov.br/apuracao-cbs/v2"
+APP_ORIGIN = "https://danielbrasilioc.github.io"
+# Deliberately empty until Receita/official storage hostname is confirmed.
+# Never use a wildcard or guess a host from the documentation example.
+RFB_SIGNED_DOWNLOAD_HOSTS = ""
+
+# Required secrets/vars are configured in the Cloudflare dashboard:
+# RFB_CLIENT_ID, RFB_CLIENT_SECRET, TICKET_SIGNING_SECRET,
+# ACCESS_TEAM_DOMAIN, ACCESS_AUD, ALLOWED_CNPJ_BASES, USER_CNPJ_BASES.
+# Set RFB_SIGNED_DOWNLOAD_HOSTS only to the exact hostnames confirmed for the
+# selected Receita environment. Generate TICKET_SIGNING_SECRET with >=32 random bytes.
+
+# RTC engine adapter: expose only through a private/authenticated tunnel.
+# Configure both as Cloudflare Worker secrets/vars, never commit the token.
+# RTC_ADAPTER_URL = "https://<private-tunnel-host>"
+# RTC_SERVICE_TOKEN is a secret with at least 32 random bytes.

@@ -127,33 +127,54 @@ footer{text-align:center;padding:22px;color:var(--muted);font-size:12px}
 </section>
 
 <section class="panel" id="moduloReforma">
-<h2>4. IBS e CBS – módulo da Reforma Tributária</h2>
-<p class="note">Módulo separado das retenções tradicionais. O marco operacional definido para esta calculadora é 01/01/2027. O preenchimento abaixo permite uma simulação aritmética com parâmetros informados pelo usuário; não consulta nem substitui o motor oficial da Receita Federal.</p>
+<h2>4. IBS e CBS – cálculo pelo motor oficial RTC</h2>
+<p class="note">O cálculo aritmético local foi desativado. Para o regime regular, os dados são enviados ao motor oficial da Receita Federal por meio do gateway institucional autenticado. O retorno deve ser conferido item a item, inclusive estados, alertas e memória de cálculo. Este motor não atende automaticamente o Simples Nacional.</p>
 <div class="grid">
-  <div><label for="dataOperacaoRtc">Data da operação / pagamento</label><input id="dataOperacaoRtc" type="date" value="2027-01-01"></div>
+  <div><label for="dataOperacaoRtc">Data e hora do fato gerador</label><input id="dataOperacaoRtc" type="datetime-local" value="2027-01-01T00:00"></div>
+  <div><label for="cnpjBaseRtc">CNPJ-base do fornecedor (8 dígitos)</label><input id="cnpjBaseRtc" inputmode="numeric" maxlength="8" placeholder="CNPJ-base autorizado"></div>
   <div><label for="regimeRtc">Regime do fornecedor</label><select id="regimeRtc"><option value="">Selecione</option><option value="regular">Regime regular</option><option value="simples">Simples Nacional</option><option value="imune">Imune / isento / hipótese específica</option><option value="nao-identificado">Não identificado</option></select></div>
-  <div><label for="naturezaRtc">Natureza da operação</label><select id="naturezaRtc"><option value="">Selecione</option><option>Fornecimento de bens</option><option>Prestação de serviços</option><option>Serviço contínuo / parcelas</option><option>Outra / analisar</option></select></div>
-  <div><label for="municipioRtc">Município de destino / incidência</label><input id="municipioRtc" placeholder="Município/UF"></div>
-  <div><label for="cstRtc">CST IBS/CBS</label><input id="cstRtc" placeholder="Conforme tabela vigente"></div>
-  <div><label for="cClassTribRtc">cClassTrib</label><input id="cClassTribRtc" placeholder="Código de classificação"></div>
-  <div><label for="nbsNcmRtc">NCM / NBS (quando aplicável)</label><input id="nbsNcmRtc" placeholder="Código do item/serviço"></div>
-  <div><label for="baseIbs">Base de cálculo IBS (R$)</label><input id="baseIbs" type="number" min="0" step="0.01"></div>
-  <div><label for="aliqIbs">Alíquota IBS (%)</label><input id="aliqIbs" type="number" min="0" step="0.0001" value="0"></div>
-  <div><label for="baseCbs">Base de cálculo CBS (R$)</label><input id="baseCbs" type="number" min="0" step="0.01"></div>
-  <div><label for="aliqCbs">Alíquota CBS (%)</label><input id="aliqCbs" type="number" min="0" step="0.0001" value="0"></div>
+  <div><label for="naturezaRtc">Natureza da operação</label><select id="naturezaRtc"><option value="">Selecione</option><option value="bem">Fornecimento de bens</option><option value="servico">Prestação de serviços</option></select></div>
+  <div><label for="municipioRtc">Código IBGE do município (7 dígitos)</label><input id="municipioRtc" inputmode="numeric" maxlength="7" placeholder="Ex.: 3304557"></div>
+  <div><label for="ufRtc">UF</label><input id="ufRtc" maxlength="2" placeholder="Ex.: RJ"></div>
+  <div><label for="cstRtc">CST IBS/CBS</label><input id="cstRtc" inputmode="numeric" maxlength="3" placeholder="3 dígitos"></div>
+  <div><label for="cClassTribRtc">cClassTrib</label><input id="cClassTribRtc" inputmode="numeric" maxlength="6" placeholder="6 dígitos"></div>
+  <div><label for="nbsNcmRtc">NCM (bens) ou NBS (serviços)</label><input id="nbsNcmRtc" placeholder="Código conforme o item"></div>
+  <div><label for="baseRtc">Base de cálculo do item (R$)</label><input id="baseRtc" type="number" min="0" step="0.01"></div>
+  <div><label for="aliqIbsUf">Alíquota nominal IBS estadual (%)</label><input id="aliqIbsUf" type="number" min="0" step="0.0001" placeholder="Obrigatória em 2027"></div>
+  <div><label for="aliqIbsMun">Alíquota nominal IBS municipal (%)</label><input id="aliqIbsMun" type="number" min="0" step="0.0001" placeholder="Obrigatória em 2027"></div>
+  <div><label for="aliqCbs">Alíquota nominal CBS (%)</label><input id="aliqCbs" type="number" min="0" step="0.0001" placeholder="Obrigatória em 2027"></div>
 </div>
 <div class="actions">
-  <button onclick="calcularReforma()">Simular IBS/CBS</button>
-  <button class="secondary" onclick="window.open('https://github.com/ReceitaFederal/calculadora-rtc-regime-regular','_blank','noopener')">Calculadora oficial – regime regular</button>
-  <button class="secondary" onclick="window.open('https://github.com/ReceitaFederal/calculadora-rtc-simples-nacional','_blank','noopener')">Calculadora oficial – Simples Nacional</button>
-  <button class="secondary" onclick="window.open('https://dfe-portal.svrs.rs.gov.br/DFE/Noticias/2505','_blank','noopener')">Tabelas CST / cClassTrib</button>
+  <button onclick="calcularReforma()">Calcular no motor oficial RTC</button>
+  <button class="secondary" onclick="window.open('https://github.com/ReceitaFederal/calculadora-rtc-regime-regular','_blank','noopener')">Repositório oficial – regime regular</button>
+  <button class="secondary" onclick="window.open('https://github.com/ReceitaFederal/calculadora-rtc-simples-nacional','_blank','noopener')">Repositório oficial – Simples Nacional</button>
 </div>
-<div id="resultadoIbsCbs" class="status">Aguardando parâmetros para simulação. Nenhuma alíquota oficial é preenchida automaticamente.</div>
-<p class="note">A consulta às tabelas oficiais e às APIs autenticadas ainda não está conectada. Não inserir certificados, tokens ou credenciais nesta página. Para uso em aquisição pública, confirmar a regra aplicável, o período de vigência, o regime do fornecedor, a classificação tributária e eventual responsabilidade do adquirente. IBS/CBS destacados ou calculados não são automaticamente valores a deduzir do pagamento ao fornecedor.</p>
+<div id="resultadoIbsCbs" class="status" aria-live="polite">Aguardando dados para envio ao motor oficial. Nenhuma alíquota será presumida.</div>
+<p class="note">A documentação oficial informa que, a partir de 2027, o bloco aliquotasNominais é obrigatório e que o resultado calculado com alíquotas informadas recebe o estado CALCULO_SIMULADO e o aviso x-warning-dados-simulados. Portanto, mesmo com uso do motor oficial, esse retorno não será apresentado como cálculo fiscal definitivo. Para 2026, não se deve informar aliquotasNominais; o motor aplica as referências disponíveis em sua base. A versão atual documenta alíquotas de referência somente para 2026.</p>
+<p class="note">A seleção Simples Nacional ou outra hipótese fora do regime regular será bloqueada nesta tela até a integração do motor oficial correspondente. IBS/CBS calculados não são automaticamente valores a reter ou deduzir do pagamento ao fornecedor.</p>
+</section>
+
+<section class="panel" id="consultaReceitaCBS">
+<h2>5. Consulta à Apuração Assistida da CBS – Receita Federal</h2>
+<p class="note">Conector institucional protegido. A consulta transmite somente o CNPJ-base e o tipo de consulta à Receita Federal; nenhum XML/PDF da nota é enviado. As credenciais permanecem no servidor protegido e nunca devem ser digitadas nesta página.</p>
+<div class="grid">
+  <div><label for="cbsGatewayUrl">Endereço do gateway institucional</label><input id="cbsGatewayUrl" type="url" placeholder="https://api.seu-dominio.gov.br"></div>
+  <div><label for="cbsCnpjBase">CNPJ-base autorizado (8 dígitos)</label><input id="cbsCnpjBase" inputmode="numeric" maxlength="8" placeholder="Somente números"></div>
+  <div><label for="cbsTipoConsulta">Consulta da Receita</label><select id="cbsTipoConsulta"><option value="debitos">Débitos CBS</option><option value="creditos">Créditos CBS</option><option value="pagamentos">Pagamentos CBS (PCONT/RAD)</option><option value="recolhimentos">Recolhimentos CBS como adquirente (RAD)</option></select></div>
+  <div><label for="cbsTicket">Tíquete da solicitação</label><input id="cbsTicket" placeholder="Será preenchido após a abertura"></div>
+</div>
+<div class="actions">
+  <button class="secondary" onclick="testarGatewayCBS()">Testar conexão</button>
+  <button onclick="solicitarConsultaCBS()">Solicitar consulta à Receita</button>
+  <button class="secondary" onclick="consultarSituacaoCBS()">Consultar situação</button>
+  <button class="secondary" onclick="baixarResultadoCBS()">Obter resultado JSON</button>
+</div>
+<div id="resultadoApiCbs" class="status" aria-live="polite">Gateway ainda não configurado. Informe o endereço institucional após a implantação e liberação do acesso.</div>
+<p class="note">As APIs da Receita são assíncronas e incrementais. A abertura consome cota diária por credencial e serviço. Aguarde a conclusão antes de solicitar novamente. O JSON retornado é dado de apuração CBS e não determina, isoladamente, retenção ou dedução no pagamento ao fornecedor.</p>
 </section>
 
 <section class="panel">
-<h2>5. Memória de cálculo</h2>
+<h2>6. Memória de cálculo</h2>
 <div id="resultado" class="status">Aguardando cálculo.</div>
 <table>
 <thead><tr><th>Tributo</th><th>Base (R$)</th><th>Alíquota</th><th class="money">Valor (R$)</th></tr></thead>
@@ -167,14 +188,14 @@ footer{text-align:center;padding:22px;color:var(--muted);font-size:12px}
 </section>
 
 <section class="panel">
-<h2>6. Alertas e validações</h2>
+<h2>7. Alertas e validações</h2>
 <div id="alertas">
   <p class="note">A validade fiscal, o enquadramento tributário, a incidência e a responsabilidade pela retenção precisam ser verificados antes da conclusão.</p>
 </div>
 </section>
 
 <section class="panel" id="secaoNormativa">
-<h2>7. Base normativa e consulta legal</h2>
+<h2>8. Base normativa e consulta legal</h2>
 <p class="note">Repositório de consulta para apoiar a conferência fiscal. A situação e os dispositivos abaixo são referências de navegação, não um parecer jurídico nem uma conclusão automática de incidência. Sempre abra a fonte oficial e confira o texto consolidado, a data do fato gerador/pagamento e as regras específicas do caso.</p>
 <div class="norm-tools">
   <div><label for="filtroNorma">Pesquisar norma, artigo ou tributo</label><input id="filtroNorma" type="search" placeholder="Ex.: IN 1.234, art. 3º, IRRF, INSS..." oninput="renderNormas()"></div>
@@ -432,38 +453,119 @@ async function lerArquivo(){
   }catch(e){aviso(e.message,'warning');}
 }
 
-function calcularReforma(){
+async function testarGatewayCBS(){
+  const base=(el('cbsGatewayUrl').value||'').trim().replace(/\/$/,'');
+  if(!base){el('resultadoApiCbs').textContent='Informe o endereço do gateway institucional.';return;}
+  try{
+    const r=await fetch(base+'/health',{headers:{'Accept':'application/json'}});
+    const d=await r.json();
+    el('resultadoApiCbs').textContent=r.ok?'Gateway respondeu: '+JSON.stringify(d):'Falha no diagnóstico do gateway.';
+  }catch(e){el('resultadoApiCbs').textContent='Não foi possível acessar o gateway. Verifique endereço, publicação e CORS.';}
+}
+async function chamadaGatewayCBS(path,options={}){
+  const base=(el('cbsGatewayUrl').value||'').trim().replace(/\/$/,'');
+  if(!/^https:\/\//i.test(base))throw new Error('Informe um endereço HTTPS válido para o gateway institucional.');
+  const r=await fetch(base+path,{...options,credentials:'include',headers:{'Accept':'application/json',...(options.headers||{})}});
+  const d=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(d.message||d.error||('Erro HTTP '+r.status));
+  return d;
+}
+async function solicitarConsultaCBS(){
+  const cnpj=(el('cbsCnpjBase').value||'').replace(/\D/g,'');
+  if(!/^\d{8}$/.test(cnpj)){el('resultadoApiCbs').textContent='Informe um CNPJ-base com exatamente 8 dígitos.';return;}
+  if(!confirm('A solicitação será enviada à Receita Federal e consumirá uma chamada da cota diária deste serviço. Deseja continuar?'))return;
+  el('resultadoApiCbs').textContent='Enviando solicitação à Receita Federal...';
+  try{
+    const d=await chamadaGatewayCBS('/api/cbs/requests',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({service:el('cbsTipoConsulta').value,cnpjBase:cnpj})});
+    el('cbsTicket').value=d.ticket||'';
+    el('resultadoApiCbs').textContent='Solicitação aberta. Tíquete: '+(d.ticket||'não retornado')+'. Tempo estimado (segundos): '+(d.estimatedSeconds??'não informado')+'. Use “Consultar situação” para acompanhar.';
+  }catch(e){el('resultadoApiCbs').textContent='Não foi possível abrir a consulta: '+e.message;}
+}
+async function consultarSituacaoCBS(){
+  const ticket=(el('cbsTicket').value||'').trim();
+  if(!ticket){el('resultadoApiCbs').textContent='Informe o tíquete da solicitação.';return;}
+  try{
+    const d=await chamadaGatewayCBS('/api/cbs/requests/'+encodeURIComponent(ticket)+'/status');
+    el('resultadoApiCbs').textContent='Situação da Receita Federal: '+(d.situacao||'não informada')+(d.mensagemErro?' — '+d.mensagemErro:'');
+  }catch(e){el('resultadoApiCbs').textContent='Falha ao consultar situação: '+e.message;}
+}
+async function baixarResultadoCBS(){
+  const ticket=(el('cbsTicket').value||'').trim();
+  if(!ticket){el('resultadoApiCbs').textContent='Informe o tíquete da solicitação.';return;}
+  el('resultadoApiCbs').textContent='Consultando a conclusão e obtendo o arquivo JSON...';
+  try{
+    const d=await chamadaGatewayCBS('/api/cbs/requests/'+encodeURIComponent(ticket)+'/result');
+    el('resultadoApiCbs').textContent='Resultado da apuração CBS recebido:\n'+JSON.stringify(d.data,null,2);
+  }catch(e){el('resultadoApiCbs').textContent='Resultado ainda indisponível ou falha na consulta: '+e.message;}
+}
+
+async function calcularReforma(){
+  const out=el('resultadoIbsCbs');
+  const setStatus=(message,kind='warning')=>{out.className='status '+kind;out.textContent=message;};
+  let gateway=(el('cbsGatewayUrl').value||'').trim();
+  while(gateway.endsWith('/'))gateway=gateway.slice(0,-1);
   const data=el('dataOperacaoRtc').value;
   const regime=el('regimeRtc').value;
+  const cnpjBase=(el('cnpjBaseRtc').value||'').trim();
   const natureza=el('naturezaRtc').value;
-  const baseIbs=num('baseIbs'), baseCbs=num('baseCbs');
-  const aliqIbs=num('aliqIbs'), aliqCbs=num('aliqCbs');
-  if(!data){el('resultadoIbsCbs').className='status warning';el('resultadoIbsCbs').textContent='Informe a data da operação.';return;}
-  if(data<'2027-01-01'){
-    el('resultadoIbsCbs').className='status warning';
-    el('resultadoIbsCbs').textContent='Fora do marco operacional configurado nesta calculadora (01/01/2027). O ano de 2026 deve ser tratado como período de transição/testes, conforme a regra legal específica, sem aplicar automaticamente parâmetros de 2027.';
-    return;
+  const municipio=(el('municipioRtc').value||'').trim();
+  const uf=(el('ufRtc').value||'').trim().toUpperCase();
+  const cst=(el('cstRtc').value||'').trim();
+  const cClassTrib=(el('cClassTribRtc').value||'').trim();
+  const codigo=(el('nbsNcmRtc').value||'').trim();
+  const base=Number(el('baseRtc').value);
+  const digits=value=>value.length>0&&[...value].every(ch=>ch>='0'&&ch<='9');
+  if(!gateway.startsWith('https://')){setStatus('Informe o endereço HTTPS do gateway institucional no módulo de Apuração Assistida CBS.');return;}
+  if(!data||!regime||!natureza){setStatus('Informe data/hora, regime do fornecedor e natureza da operação.');return;}
+  if(cnpjBase.length!==8||!digits(cnpjBase)){setStatus('Informe um CNPJ-base autorizado com exatamente 8 dígitos.');return;}
+  if(regime!=='regular'){setStatus('Este endpoint atende somente ao regime regular. O Simples Nacional exige o motor oficial específico; outras hipóteses precisam de análise própria. Nenhum cálculo foi executado.');return;}
+  if(municipio.length!==7||!digits(municipio)||uf.length!==2||![...uf].every(ch=>ch>='A'&&ch<='Z')){setStatus('Informe o código IBGE de 7 dígitos e a UF do município da operação.');return;}
+  if(cst.length!==3||!digits(cst)||cClassTrib.length!==6||!digits(cClassTrib)){setStatus('Informe CST com 3 dígitos e cClassTrib com 6 dígitos, conforme as tabelas vigentes.');return;}
+  if(!codigo||!Number.isFinite(base)||base<=0){setStatus('Informe NCM/NBS e uma base de cálculo positiva.');return;}
+  const ano=Number(data.slice(0,4));
+  const rates=[el('aliqIbsUf').value,el('aliqIbsMun').value,el('aliqCbs').value];
+  const hasAnyRate=rates.some(x=>String(x).trim()!=='');
+  if(ano>=2027&&rates.some(x=>String(x).trim()==='')){setStatus('Para fatos geradores a partir de 2027, a API oficial exige as três alíquotas nominais. Preencha IBS estadual, IBS municipal e CBS. O motor identificará o resultado como CALCULO_SIMULADO quando essas alíquotas forem informadas.');return;}
+  if(ano<2027&&hasAnyRate){setStatus('Para fatos geradores anteriores a 2027, não informe aliquotasNominais. Apague as alíquotas para que o motor use as referências oficiais vigentes disponíveis.');return;}
+  const item={numero:1,cst,cClassTrib,baseCalculo:base};
+  if(natureza==='bem')item.ncm=codigo;else item.nbs=codigo;
+  if(ano>=2027)item.aliquotasNominais={cbs:Number(rates[2]),ibsEstadual:Number(rates[0]),ibsMunicipal:Number(rates[1])};
+  const operation={
+    id:crypto.randomUUID(),
+    versao:'1.0.0',
+    dhFatoGerador:new Date(data).toISOString(),
+    municipio:Number(municipio),
+    uf,
+    itens:[item]
+  };
+  setStatus('Enviando operação ao motor oficial RTC...','');
+  try{
+    const response=await fetch(gateway+'/api/rtc/calculate',{
+      method:'POST',
+      credentials:'include',
+      headers:{'Accept':'application/json','Content-Type':'application/json'},
+      body:JSON.stringify({cnpjBase,operation})
+    });
+    const payload=await response.json().catch(()=>({}));
+    if(!response.ok)throw new Error(payload.message||payload.error||('Erro HTTP '+response.status));
+    const result=payload.result||{};
+    const objects=result.objetos||[];
+    if(!objects.length){setStatus('O motor respondeu, mas não retornou objetos calculados. Resposta: '+JSON.stringify(result,null,2));return;}
+    const states=objects.map(x=>x.estadoItem||'ESTADO_NAO_INFORMADO');
+    const simulated=states.includes('CALCULO_SIMULADO');
+    const allCalculated=states.every(x=>x==='CALCULADO');
+    const summary=objects.map((x,i)=>{
+      const errors=(x.erros||[]).map(e=>(e.code||'')+' '+(e.title||'')+' — '+(e.detail||'')).join(' | ');
+      return 'Item '+(x.nObj||i+1)+': '+(x.estadoItem||'estado não informado')+(errors?' | '+errors:'')+(x.memoriaCalculo?' | Memória: '+x.memoriaCalculo:'');
+    }).join(String.fromCharCode(10));
+    const total=result.total?'\nTotais retornados: '+JSON.stringify(result.total,null,2):'';
+    const notice=simulated?'RETORNO DO MOTOR OFICIAL MARCADO COMO SIMULAÇÃO. Não usar como cálculo fiscal definitivo.':
+      allCalculated?'Retorno do motor oficial: todos os itens foram classificados como CALCULADO. Confira a memória e a vigência antes de qualquer uso fiscal.':
+      'O motor retornou inconsistências, itens não implementados ou falhas. Não tratar como cálculo concluído.';
+    setStatus(notice+'\n'+summary+total,allCalculated&&!simulated?'ok':'warning');
+  }catch(error){
+    setStatus('Não foi possível calcular pelo motor oficial: '+error.message);
   }
-  if(!regime||!natureza){
-    el('resultadoIbsCbs').className='status warning';
-    el('resultadoIbsCbs').textContent='Informe o regime do fornecedor e a natureza da operação antes de simular.';
-    return;
-  }
-  if((baseIbs>0&&aliqIbs===0)||(baseCbs>0&&aliqCbs===0)){
-    el('resultadoIbsCbs').className='status warning';
-    el('resultadoIbsCbs').textContent='Há base informada sem alíquota. Consulte as tabelas e regras oficiais aplicáveis; não foi presumida nenhuma alíquota.';
-    return;
-  }
-  const valorIbs=Math.round(baseIbs*aliqIbs)/100;
-  const valorCbs=Math.round(baseCbs*aliqCbs)/100;
-  const total=valorIbs+valorCbs;
-  el('resultadoIbsCbs').className='status warning';
-  el('resultadoIbsCbs').textContent='SIMULAÇÃO ARITMÉTICA INFORMATIVA — NÃO É CÁLCULO OFICIAL DA RECEITA FEDERAL. '+
-    'IBS estimado: R$ '+fmt(valorIbs)+' | CBS estimada: R$ '+fmt(valorCbs)+' | Total estimado: R$ '+fmt(total)+
-    ' | Data: '+data+' | Regime: '+regime+' | Operação: '+natureza+
-    ' | CST: '+(el('cstRtc').value||'não informado')+' | cClassTrib: '+(el('cClassTribRtc').value||'não informado')+
-    ' | Município: '+(el('municipioRtc').value||'não informado')+' | NCM/NBS: '+(el('nbsNcmRtc').value||'não informado')+
-    ' | NÃO considerar esses valores como retenção/dedução do pagamento ao fornecedor sem confirmação da hipótese legal e da responsabilidade do adquirente.';
 }
 
 function calcular(){
@@ -543,12 +645,12 @@ function aviso(msg,tipo=''){
 function limpar(){
   document.querySelectorAll('input').forEach(x=>{
     if(x.type==='file')x.value='';
-    else if(x.type==='number')x.value=x.id.startsWith('aliq')||['ir','csll','pis','cofins','inss','iss'].includes(x.id)?'0':'';
+    else if(x.type==='number')x.value=['ir','csll','pis','cofins','inss','iss'].includes(x.id)?'0':'';
     else x.value='';
   });
   ['regimeRtc','naturezaRtc'].forEach(id=>{if(el(id))el(id).value='';});
-  if(el('dataOperacaoRtc'))el('dataOperacaoRtc').value='2027-01-01';
-  if(el('resultadoIbsCbs')){el('resultadoIbsCbs').className='status';el('resultadoIbsCbs').textContent='Aguardando parâmetros para simulação. Nenhuma alíquota oficial é preenchida automaticamente.';}
+  if(el('dataOperacaoRtc'))el('dataOperacaoRtc').value='2027-01-01T00:00';
+  if(el('resultadoIbsCbs')){el('resultadoIbsCbs').className='status';el('resultadoIbsCbs').textContent='Aguardando dados para envio ao motor oficial. Nenhuma alíquota será presumida.';}
   el('tipo').value='auto';
   el('linhas').innerHTML='';
   el('totais').innerHTML='';
