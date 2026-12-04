@@ -83,3 +83,29 @@ A próxima entrega técnica é criar o serviço de execução isolado e um adapt
 - Exemplos de API: https://github.com/ReceitaFederal/calculadora-rtc-regime-regular/blob/main/docs/exemplos.md
 - Changelog: https://github.com/ReceitaFederal/calculadora-rtc-regime-regular/blob/main/CHANGELOG.md
 - Licença: https://github.com/ReceitaFederal/calculadora-rtc-regime-regular/blob/main/LICENSE
+
+
+## 9. Serviço Java 25 e adaptador autenticado — primeira implementação
+
+Foi criada a estrutura de execução isolada em `backend/rtc-engine` e o adaptador Spring Boot em `backend/rtc-adapter`.
+
+- O Dockerfile do motor compila o código oficial da Receita na release 1.7.3, fixando o commit `0d4b073da96db8d015e50736d1552bbc7623224e`; gera a base SQLite com Flyway e executa os testes oficiais durante o build.
+- O motor é executado em Java 25, perfil offline, porta interna 8081 e usuário sem privilégios. A porta não deve ser publicada.
+- O adaptador Java 25 exige token Bearer de serviço com pelo menos 32 bytes, compara o token em tempo constante e encaminha exclusivamente para `/api/calculadora/observabilidade/regime-geral`. Não aceita URL/caminho de destino do cliente.
+- O Worker recebeu a rota autenticada `POST /api/rtc/calculate`. Ela exige Cloudflare Access, CORS permitido, limite de corpo, valida CNPJ-base se enviado, chama o adaptador por HTTPS e envia o segredo somente servidor-servidor.
+- O adaptador mantém os estados e a resposta do motor; não converte `CALCULO_SIMULADO`, `INCONSISTENCIA_ENTRADA`, `NAO_IMPLEMENTADO` ou `FALHA_TECNICA` em cálculo definitivo.
+
+### Build e execução local
+
+```sh
+docker build -t segef-rtc-engine:1.7.3 -f backend/rtc-engine/Dockerfile .
+cd backend/rtc-adapter
+mvn test
+mvn package
+```
+
+O motor e o adaptador devem ser colocados na mesma rede privada. O endereço `RTC_ENGINE_URL` é interno ao adaptador. No Worker, configurar `RTC_ADAPTER_URL` para um túnel HTTPS protegido e `RTC_SERVICE_TOKEN` como secret; no adaptador, configurar o mesmo token como variável secreta. Não expor a porta 8081.
+
+### Estado desta entrega
+
+Os arquivos e a rota foram adicionados ao branch, mas ainda não foi executado build Docker, compilação Maven, teste de integração contra o motor, nem deploy de serviço/túnel. O módulo frontend ainda precisa trocar o cálculo aritmético local pelo endpoint `/api/rtc/calculate`, interpretar os estados item a item e exibir a memória de cálculo. Portanto, esta entrega prepara a infraestrutura e o contrato; não declara a calculadora já migrada nem homologada.
