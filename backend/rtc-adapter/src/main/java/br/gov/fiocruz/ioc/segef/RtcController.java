@@ -1,6 +1,6 @@
 package br.gov.fiocruz.ioc.segef;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import java.util.Map;
 import java.net.http.HttpClient;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -47,24 +47,24 @@ public class RtcController {
             produces = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<?> calculate(
             @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorization,
-            @RequestBody JsonNode input) {
+            @RequestBody Map<String, Object> input) {
         if (!authorized(authorization)) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                     .body(new ErrorResponse("UNAUTHORIZED", "Autenticação de serviço inválida."));
         }
-        if (input == null || !input.isObject() || input.size() == 0) {
+        if (input == null || input.isEmpty()) {
             return ResponseEntity.badRequest()
                     .body(new ErrorResponse("INVALID_INPUT", "Envie um objeto JSON de operação RTC."));
         }
         try {
-            JsonNode result = client.post()
+            Object result = client.post()
                     .uri("/observabilidade/regime-geral")
                     .contentType(MediaType.APPLICATION_JSON)
                     .accept(MediaType.APPLICATION_JSON)
                     .body(input)
                     .retrieve()
-                    .body(JsonNode.class);
-            if (result == null || !result.isObject()) {
+                    .body(Object.class);
+            if (!(result instanceof Map<?, ?>)) {
                 return ResponseEntity.status(HttpStatus.BAD_GATEWAY)
                         .body(new ErrorResponse("ENGINE_INVALID_RESPONSE", "O motor RTC retornou resposta inválida."));
             }
