@@ -101,8 +101,8 @@ Configurar no adaptador:
 - `RTC_SERVICE_TOKEN`: o mesmo segredo, somente como variável secreta.
 - `RTC_ENGINE_URL`: endereço interno do motor, padrão `http://rtc-engine:8081`.
 
-O motor deve permanecer em rede privada, sem publicar a porta 8081 nem o Swagger. O adaptador só aceita `POST /internal/rtc/calculate`, valida o Bearer token e encaminha exclusivamente para `/api/calculadora/observabilidade/regime-geral`.
+Configure o secret no Worker com `npx wrangler secret put RTC_SERVICE_TOKEN`. O motor deve permanecer em rede privada, sem publicar a porta 8081 nem o Swagger. O adaptador só aceita `POST /internal/rtc/calculate`, valida o Bearer token e encaminha exclusivamente para `/api/calculadora/observabilidade/regime-geral`.
 
-A aplicação web monta o JSON do motor conforme o contrato oficial (`id`, `versao`, `dhFatoGerador`, município IBGE, UF e itens com CST, cClassTrib e NCM/NBS). A tela não calcula IBS/CBS por multiplicação local. Ela apresenta os estados, erros e memória retornados pelo motor.
+A aplicação web envia um envelope `{ cnpjBase, operation }`. O Worker autoriza o CNPJ-base para o subject autenticado e encaminha somente `operation` ao adaptador. O objeto `operation` segue o contrato oficial (`id`, `versao`, `dhFatoGerador`, município IBGE, UF e itens com CST, cClassTrib e NCM/NBS). A tela não calcula IBS/CBS por multiplicação local. Ela apresenta os estados, erros e memória retornados pelo motor.
 
 **Atenção para 2027:** a documentação oficial exige `aliquotasNominais`; cálculos com essas alíquotas informadas são classificados como `CALCULO_SIMULADO` e sinalizados pelo motor. A interface mantém esse rótulo e não declara o resultado como definitivo. O motor regular também não substitui o motor específico do Simples Nacional.
