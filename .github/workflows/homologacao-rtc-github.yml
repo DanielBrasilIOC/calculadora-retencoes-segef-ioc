@@ -1,0 +1,152 @@
+name: Homologação RTC sem custos
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "backend/rtc-engine/**"
+      - "backend/rtc-adapter/**"
+      - "backend/cbs-gateway/**"
+      - ".github/workflows/homologacao-rtc-github.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rtc-homologacao-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  homologacao:
+    name: Motor oficial + adaptador + Worker (testes)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Preparar relatório
+        run: |
+          mkdir -p artifacts
+          printf '{"workflow":"homologacao-rtc-github","checks":[' > artifacts/relatorio-homologacao.json
+
+      - name: Validar Worker — testes e bundle
+        working-directory: backend/cbs-gateway
+        run: |
+          npm install --no-audit --no-fund
+          npm test
+          npx wrangler deploy --dry-run
+          echo "Worker: testes e bundle aprovados (sem deploy)." > ../../artifacts/worker.txt
+
+      - name: Preparar segredo efêmero do adaptador
+        run: |
+          mkdir -p backend/rtc-adapter/secrets
+          openssl rand -hex 32 > backend/rtc-adapter/secrets/rtc_service_token
+          chmod 600 backend/rtc-adapter/secrets/rtc_service_token
+          echo "CLOUDFLARE_TUNNEL_TOKEN=not-used-in-github-ci" >> "$GITHUB_ENV"
+
+      - name: Expor adaptador somente em localhost no runner
+        run: |
+          cat > /tmp/rtc-ci-override.yaml <<'YAML'
+          services:
+            rtc-adapter:
+              ports:
+                - "127.0.0.1:18080:8080"
+            cloudflared:
+              profiles: ["disabled-in-ci"]
+          YAML
+
+      - name: Construir e iniciar motor e adaptador
+        run: |
+          docker compose -p rtc-homologacao \
+            -f backend/rtc-adapter/compose.yaml \
+            -f /tmp/rtc-ci-override.yaml \
+            build rtc-engine rtc-adapter
+          docker compose -p rtc-homologacao \
+            -f backend/rtc-adapter/compose.yaml \
+            -f /tmp/rtc-ci-override.yaml \
+            up -d rtc-engine rtc-adapter
+
+      - name: Aguardar health check do adaptador
+        run: |
+          for attempt in $(seq 1 90); do
+            if curl --fail --silent http://127.0.0.1:18080/actuator/health > /tmp/rtc-health.json; then
+              cat /tmp/rtc-health.json
+              exit 0
+            fi
+            sleep 5
+          done
+          docker compose -p rtc-homologacao -f backend/rtc-adapter/compose.yaml -f /tmp/rtc-ci-override.yaml logs
+          exit 1
+
+      - name: Verificar bloqueio sem token
+        run: |
+          status=$(curl --silent --output /tmp/rtc-unauthorized.json --write-out '%{http_code}' \
+            -H 'Content-Type: application/json' \
+            -d '{"id":"ci-auth-check"}' http://127.0.0.1:18080/internal/rtc/calculate)
+          test "$status" = "401"
+          echo "Adaptador: requisição sem token recusada (401)." > artifacts/seguranca-adaptador.txt
+
+      - name: Executar cenário oficial da Receita pelo adaptador
+        run: |
+          token=$(cat backend/rtc-adapter/secrets/rtc_service_token)
+          cat > /tmp/rtc-oficial-input.json <<'JSON'
+          {
+            "id": "6194602ea71cbf9431c236de4409d920",
+            "versao": "0.0.1",
+            "dhFatoGerador": "2027-01-01T09:50:05-03:00",
+            "municipio": 4314902,
+            "uf": "RS",
+            "gCompraGov": {"tpEnteGov": 1, "tpOperGov": 1},
+            "itens": [{
+              "numero": 1,
+              "ncm": "10063011",
+              "cst": "000",
+              "cClassTrib": "000001",
+              "baseCalculo": 200,
+              "quantidade": 1,
+              "unidade": "LT",
+              "aliquotasNominais": {
+                "cbs": 8.4,
+                "ibsEstadual": 0.05,
+                "ibsMunicipal": 0.05
+              }
+            }]
+          }
+          JSON
+          status=$(curl --silent --output artifacts/resultado-cenario-oficial.json --write-out '%{http_code}' \
+            -H "Authorization: Bearer $token" -H 'Content-Type: application/json' \
+            --data-binary @/tmp/rtc-oficial-input.json \
+            http://127.0.0.1:18080/internal/rtc/calculate)
+          echo "HTTP $status" > artifacts/status-cenario-oficial.txt
+          test "$status" = "200"
+          python -c "import json; d=json.load(open('artifacts/resultado-cenario-oficial.json')); assert isinstance(d, dict) and len(d)>0"
+          echo "Cenário oficial União (compras governamentais): resposta JSON recebida pelo adaptador." >> artifacts/status-cenario-oficial.txt
+
+      - name: Registrar escopo e limites
+        if: always()
+        run: |
+          cat > artifacts/escopo-homologacao.txt <<'EOF'
+          Execução temporária no runner hospedado do GitHub Actions.
+          Sem deploy, sem publicação de serviço, sem Cloudflare Tunnel e sem credenciais reais.
+          O Worker foi validado por testes automatizados e bundle dry-run.
+          O motor oficial e o adaptador foram iniciados juntos; o cenário oficial foi enviado pelo adaptador.
+          A integração ponta a ponta Worker -> adaptador -> motor ainda depende de teste autenticado do Worker com identidade Cloudflare Access de homologação.
+          Os resultados são evidência técnica automatizada, não homologação fiscal do IOC.
+          EOF
+
+      - name: Anexar evidências
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: relatorio-homologacao-rtc
+          path: artifacts/
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Encerrar ambiente efêmero
+        if: always()
+        run: |
+          docker compose -p rtc-homologacao \
+            -f backend/rtc-adapter/compose.yaml \
+            -f /tmp/rtc-ci-override.yaml down --volumes --remove-orphans || true
+          rm -f backend/rtc-adapter/secrets/rtc_service_token
