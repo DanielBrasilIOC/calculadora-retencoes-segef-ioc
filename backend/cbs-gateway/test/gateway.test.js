@@ -22,7 +22,7 @@ const env = {
   RFB_CBS_API_BASE: "https://api.receitafederal.gov.br/apuracao-cbs/v2",
   RFB_TOKEN_URL: "https://api.receitafederal.gov.br/token",
   RFB_SIGNED_DOWNLOAD_HOSTS: "storage.receita.test",
-  ALLOWED_CNPJ_BASES: "12345678",
+  ALLOWED_CNPJ_BASES: "12345678,87654321",
   USER_CNPJ_BASES: JSON.stringify({ "user-1": ["12345678"] }),
   TICKET_SIGNING_SECRET: signingSecret
 };
@@ -123,6 +123,31 @@ test("CORS rejects an unlisted browser origin", async () => {
   }), env);
   assert.equal(response.status, 403);
   assert.equal(calls.length, 0);
+});
+
+
+test("a user cannot open a CNPJ-base assigned to another user", async () => {
+  installFetchMock();
+  const response = await request("/api/cbs/requests", {
+    method: "POST",
+    subject: "user-2",
+    body: { service: "debitos", cnpjBase: "87654321" }
+  });
+  assert.equal(response.status, 403);
+  assert.equal((await response.json()).error, "CNPJ_NOT_ALLOWED");
+  assert.equal(calls.some(call => call.url.endsWith("/debitos/87654321")), false);
+});
+
+test("JWT with an incorrect audience is rejected", async () => {
+  installFetchMock();
+  const response = await request("/api/cbs/requests", {
+    method: "POST",
+    aud: "different-audience",
+    body: { service: "debitos", cnpjBase: "12345678" }
+  });
+  assert.equal(response.status, 403);
+  assert.equal((await response.json()).error, "ACCESS_DENIED");
+  assert.equal(calls.some(call => call.url.endsWith("/debitos/12345678")), false);
 });
 
 test("opening a CBS request returns an opaque signed ticket reference", async () => {
