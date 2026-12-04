@@ -108,8 +108,11 @@ async function getToken(env) {
   const now = Date.now();
   if (cachedToken && now < cachedTokenUntil) return cachedToken;
   if (!env.RFB_CLIENT_ID || !env.RFB_CLIENT_SECRET || !env.RFB_TOKEN_URL) throw new Error("RFB_CREDENTIALS_NOT_CONFIGURED");
+  let tokenUrl;
+  try { tokenUrl = new URL(env.RFB_TOKEN_URL); } catch { throw new Error("RFB_TOKEN_URL_INVALID"); }
+  if (tokenUrl.protocol !== "https:" || tokenUrl.username || tokenUrl.password || tokenUrl.hash) throw new Error("RFB_TOKEN_URL_INVALID");
   const basic = btoa(env.RFB_CLIENT_ID + ":" + env.RFB_CLIENT_SECRET);
-  const response = await fetch(env.RFB_TOKEN_URL, {
+  const response = await fetch(tokenUrl.toString(), {
     method: "POST",
     headers: {
       authorization: "Basic " + basic,
@@ -244,6 +247,7 @@ async function handle(request, env) {
       const raw = await readLimitedBody(request, MAX_REQUEST_BYTES, "REQUEST_TOO_LARGE");
       let input;
       try { input = JSON.parse(raw); } catch { return json({ error: "INVALID_JSON" }, 400, origin, true); }
+      if (!input || typeof input !== "object" || Array.isArray(input)) return json({ error: "INVALID_JSON_OBJECT" }, 400, origin, true);
       const service = String(input.service || "");
       const cnpjBase = String(input.cnpjBase || "").replace(/[.\/\s-]/g, "");
       if (!SERVICES.has(service)) return json({ error: "INVALID_SERVICE" }, 400, origin, true);
@@ -318,7 +322,7 @@ async function handle(request, env) {
 
     return json({ error: "NOT_FOUND" }, 404, origin, true);
   } catch (error) {
-    const status = error.message === "RFB_CREDENTIALS_NOT_CONFIGURED" || error.message === "TICKET_SIGNING_NOT_CONFIGURED" ? 503 :
+    const status = error.message === "RFB_CREDENTIALS_NOT_CONFIGURED" || error.message === "RFB_TOKEN_URL_INVALID" || error.message === "TICKET_SIGNING_NOT_CONFIGURED" ? 503 :
       (error.message === "RFB_RESULT_TOO_LARGE" || error.message === "REQUEST_TOO_LARGE") ? 413 : (error.status || 502);
     const code = error.message === "REQUEST_TOO_LARGE" ? "REQUEST_TOO_LARGE" : error.message === "RFB_RESULT_TOO_LARGE" ? "RFB_RESULT_TOO_LARGE" :
       error.message === "RFB_INVALID_JSON" ? "RFB_INVALID_JSON" :
