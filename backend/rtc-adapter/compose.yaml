@@ -1,0 +1,49 @@
+# Ambiente controlado — motor RTC e adaptador autenticado.
+# Não publicar portas do motor nem do adaptador no host.
+services:
+  rtc-engine:
+    build:
+      context: ../..
+      dockerfile: backend/rtc-engine/Dockerfile
+    image: segef-rtc-engine:1.7.3
+    restart: unless-stopped
+    networks:
+      - rtc-private
+
+  rtc-adapter:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: segef-rtc-adapter:0.1.0
+    restart: unless-stopped
+    environment:
+      RTC_ENGINE_URL: http://rtc-engine:8081
+      RTC_SERVICE_TOKEN_FILE: /run/secrets/rtc_service_token
+    secrets:
+      - rtc_service_token
+    depends_on:
+      - rtc-engine
+    networks:
+      - rtc-private
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    command: tunnel --no-autoupdate run
+    restart: unless-stopped
+    environment:
+      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:?Configure CLOUDFLARE_TUNNEL_TOKEN no ambiente}
+    depends_on:
+      - rtc-adapter
+    networks:
+      - rtc-private
+      - tunnel-egress
+
+networks:
+  rtc-private:
+    internal: true
+  tunnel-egress:
+    driver: bridge
+
+secrets:
+  rtc_service_token:
+    file: ./secrets/rtc_service_token
