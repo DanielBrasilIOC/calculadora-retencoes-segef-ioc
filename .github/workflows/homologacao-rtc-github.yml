@@ -122,6 +122,8 @@ jobs:
             }]
           }
           JSON
+          # Permite que o contêiner temporário grave as evidências no diretório montado.
+          chmod 777 artifacts
           docker run --rm --network rtc-homologacao_rtc-private \
             -e RTC_TOKEN="$token" \
             -v "$PWD/artifacts:/artifacts" \
