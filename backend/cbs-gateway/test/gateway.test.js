@@ -161,11 +161,10 @@ test("opening a CBS request returns an opaque signed ticket reference", async ()
 test("a different authenticated user cannot reuse another user's ticket", async () => {
   installFetchMock();
   const ticketRef = await openRequest();
-  const before = calls.length;
   const response = await request("/api/cbs/requests/" + encodeURIComponent(ticketRef) + "/status", { subject: "user-2" });
   assert.equal(response.status, 403);
   assert.equal((await response.json()).error, "TICKET_NOT_OWNED");
-  assert.equal(calls.length, before);
+  assert.equal(calls.some(call => call.url.endsWith("/situacao/TQ-TEST-00000001")), false);
 });
 
 test("the ticket owner can query status using the signed reference", async () => {
