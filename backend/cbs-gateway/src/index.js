@@ -290,7 +290,8 @@ async function handle(request, env) {
       return json({ engine: "receita-rtc-regime-regular", result: calculation }, 200, origin, true);
     }
 
-    const base = (env.RFB_CBS_API_BASE || "").replace(/\\/$/, "");
+    let base = env.RFB_CBS_API_BASE || "";
+    while (base.endsWith("/")) base = base.slice(0, -1);
     if (!base) return json({ error: "RFB_API_BASE_NOT_CONFIGURED" }, 503, origin, true);
 
     if (url.pathname === "/api/cbs/requests" && request.method === "POST") {
@@ -378,14 +379,16 @@ async function handle(request, env) {
     return json({ error: "NOT_FOUND" }, 404, origin, true);
   } catch (error) {
     const status = error.message === "RFB_CREDENTIALS_NOT_CONFIGURED" || error.message === "RFB_TOKEN_URL_INVALID" || error.message === "TICKET_SIGNING_NOT_CONFIGURED" ? 503 :
-      (error.message === "RFB_RESULT_TOO_LARGE" || error.message === "REQUEST_TOO_LARGE") ? 413 : (error.status || 502);
-    const code = error.message === "REQUEST_TOO_LARGE" ? "REQUEST_TOO_LARGE" : error.message === "RFB_RESULT_TOO_LARGE" ? "RFB_RESULT_TOO_LARGE" :
+      (error.message === "RFB_RESULT_TOO_LARGE" || error.message === "RTC_RESULT_TOO_LARGE" || error.message === "REQUEST_TOO_LARGE") ? 413 : (error.status || 502);
+    const code = error.message === "REQUEST_TOO_LARGE" ? "REQUEST_TOO_LARGE" : error.message === "RTC_RESULT_TOO_LARGE" ? "RTC_RESULT_TOO_LARGE" : error.message === "RFB_RESULT_TOO_LARGE" ? "RFB_RESULT_TOO_LARGE" :
       error.message === "RFB_INVALID_JSON" ? "RFB_INVALID_JSON" :
       error.message === "RFB_AUTH_FAILED" ? "RFB_AUTH_FAILED" : "INTEGRATION_ERROR";
     const message = code === "RFB_AUTH_FAILED"
       ? "Falha na autenticação com a Receita Federal. Confira o ambiente e a configuração das credenciais."
-      : code === "RFB_RESULT_TOO_LARGE"
-        ? "O arquivo de retorno excede o limite de tamanho permitido."
+      : code === "RTC_RESULT_TOO_LARGE"
+        ? "O resultado do motor RTC excede o limite de tamanho permitido."
+        : code === "RFB_RESULT_TOO_LARGE"
+          ? "O arquivo de retorno excede o limite de tamanho permitido."
         : code === "REQUEST_TOO_LARGE"
           ? "O corpo da requisição excede o limite de tamanho permitido."
           : "Não foi possível concluir a operação com a Receita Federal.";
