@@ -153,3 +153,20 @@ A avaliação detalhada, endpoints, estados de cálculo, cuidados com aliquotasN
 **Decisão técnica preliminar:** adotar o motor oficial como serviço Java isolado e acessá-lo por backend autenticado. Não tentar executar o motor Java dentro do Cloudflare Worker nem chamar serviço de cálculo sem autenticação diretamente do GitHub Pages. O endpoint de observabilidade é o candidato inicial para análise por item; os estados CALCULADO, CALCULO_SIMULADO, INCONSISTENCIA_ENTRADA, NAO_IMPLEMENTADO e FALHA_TECNICA precisam ser preservados na interface.
 
 **Status:** avaliação documental concluída; código oficial ainda não foi incorporado, compilado, implantado ou homologado no ambiente SEGEF/IOC. O módulo IBS/CBS não deve ser anunciado como cálculo oficial integrado até a execução dos testes e homologação funcional/fiscal.
+
+
+## 12. Conferência dos contratos públicos das APIs CBS (04/12/2026)
+
+A conferência das páginas individuais da documentação pública confirmou a base de produção https://api.receitafederal.gov.br/apuracao-cbs/v2 e os caminhos:
+- POST /debitos/{cnpj}
+- POST /creditos/{cnpj}
+- POST /pagamentos/{cnpj}
+- POST /recolhimentos/{cnpj}
+- GET /situacao/{tiqueteSolicitacao}
+- GET /download/{tiqueteSolicitacao}
+
+O CNPJ no caminho é a base de oito dígitos. O corpo de abertura contém urlRetorno; quando não houver webhook, deve ser enviada como string vazia. A abertura aceita HTTP 201 e retorna tiqueteSolicitacao e tEASegundos quando disponível. A situação documenta os estados PENDENTE, EM_PROCESSAMENTO, CONCLUIDA, ERRO e EXPIRADA. O arquivo final é JSON UTF-8; a URL assinada é consumida por GET sem Bearer Token e sem headers adicionais.
+
+**Pendência de contrato:** a documentação pública da apuração CBS não publica o endpoint OAuth de token. Ela remete ao manual técnico do Receita Integra. Por isso, o Worker não presume mais que a URL seja /token: RFB_TOKEN_URL fica sem valor no arquivo de configuração e precisa ser preenchida a partir do manual oficial vigente. O mesmo cuidado vale para o hostname real do storage usado na urlAssinada: o host ilustrativo storage.exemplo.gov.br não foi tratado como hostname oficial. O Worker recusa download enquanto a allowlist explícita de hosts estiver vazia.
+
+Referências públicas: páginas de débitos, créditos, pagamentos, recolhimentos, situação, download e regras comuns da Receita Federal.
