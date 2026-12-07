@@ -1,6 +1,6 @@
 # Especificação normativa e operacional — módulo IBS/CBS
 ## Calculadora de Retenções — SEGEF/IOC
-**Data de corte:** 23/11/2026  
+**Data de corte:** 07/12/2026  
 **Status:** especificação técnica preliminar; exige validação jurídica/contábil institucional antes de ativar cálculo automático em produção.
 
 ## 1. Conclusões da auditoria normativa
@@ -159,6 +159,43 @@ Não sobrescrever regras antigas. Criar nova versão com início de vigência e 
 - CGIBS — atos conjuntos: https://cgibs.gov.br/atos-conjuntos
 - TCU — cálculo CBS 2027: https://portal.tcu.gov.br/imprensa/noticias/tcu-calcula-aliquota-de-referencia-de-113-para-novo-tributo-sobre-consumo
 - TCU — acórdão e relatório sobre alíquota CBS e redutor: https://pesquisa.apps.tcu.gov.br/documento/acordao-completo/apresenta%25C3%25A7%25C3%25A3o%2520de%2520amostras/%2520/DTRELEVANCIA%2520desc%252C%2520NUMACORDAOINT%2520desc/17
+
+
+## 9. Atualização de monitoramento — 07/12/2026
+
+### 9.1 Ato Conjunto RFB/CGIBS nº 7, de 11/11/2026 — detalhamento do cronograma de DF-e
+
+- **Publicação:** Diário Oficial da União de 13/11/2026, edição 214, Seção 1, página 124.
+- **Vigência do ato:** na data da publicação, conforme art. 3º. As datas de obrigatoriedade abaixo são os marcos específicos estabelecidos no art. 1º, com a redação dada pelo Ato nº 7.
+- **Dispositivos alterados:** art. 1º, inciso III, alíneas “a”, “b”, “c”, “e”, “f”, “g” e “h”; inciso VI, alíneas “a” e “b”; incisos XI e XVI; inciso XVII, alíneas “b”, “c” e “d”; inciso XVIII; § 1º, incisos I e II; e § 5º do Ato Conjunto nº 4/2026. O art. 2º revoga o item 3 da alínea “b” do inciso XVII.
+- **NFS-e:** plataformas digitais e serviços intermediados (art. 22, § 1º e §§ 12 a 14 da LC 214/2025), serviços dos subitens 1.03, 1.05 e 1.09 da LC 116/2003 e transporte coletivo do subitem 16.01 passam a 01/03/2027. Bens imateriais não sujeitos ao ICMS, receitas condominiais, locações/cessões/arrendamentos indicados e demais serviços residuais passam a 01/01/2027. A alínea “d” não foi alterada pelo Ato nº 7; permanece o marco anteriormente fixado para os serviços gerais ali abrangidos.
+- **Simples Nacional:** 01/01/2027 para as hipóteses das alíneas “d” a “h” do inciso III; 01/03/2027 para as demais hipóteses do caput.
+- **Outros DF-e e declarações:** NFGas (modelo 76) e NFAg (modelo 75) em 01/01/2027; NF-e de Alienação de Bens Imóveis (modelo 77) em 01/03/2027. O calendário de eventos DeRE também foi ajustado: eventos mensais da alínea “b” com primeira entrega até 15/12/2026 para novembro/2026; eventos da alínea “c” até 15/02/2027 para janeiro/2027; eventos transacionais da alínea “d” a partir de 01/01/2027.
+- **Impacto para o Financeiro IOC/Fiocruz:** ao receber NFS-e, não adotar 01/03/2027 como data universal. Conferir o serviço e seu enquadramento nos subitens/alíneas, inclusive se o prestador é optante pelo Simples. A ausência de campos IBS/CBS, o leiaute e a validação do documento devem ser avaliados conforme o cronograma aplicável ao prestador/operação. O Ato nº 7 não cria retenção automática pelo órgão, não altera alíquotas de cálculo nem autoriza desconto no pagamento ao fornecedor.
+- **Regra do projeto:** manter as datas de 2026 apenas como histórico/transição. Para qualquer cálculo operacional IBS/CBS deste aplicativo, o marco mínimo de aplicação continua sendo 01/01/2027, respeitando as datas específicas de cada obrigação acessória e a vigência própria de cada regra material.
+
+Fonte oficial: [Ato Conjunto RFB/CGIBS nº 7/2026 — publicação no DOU](https://www.in.gov.br/en/web/dou/-/ato-conjunto-rfb/cgibs-n-7-de-11-de-novembro-de-2026-744148934) e [comunicado do Portal NFS-e](https://www.gov.br/nfse/pt-br/noticias/cgnfs-e-informa-ato-conjunto-rfb-cgibs-no-7-2026-atualiza-o-cronograma-de-obrigatoriedade-de-emissao-da-nfs-e-para-ibs-e-cbs/).
+
+### 9.2 Documentação técnica DeRE — versão 1.4.0
+
+- **Publicação:** 02/12/2026; aprovada pelo Ato Técnico Conjunto RFB/SUFIS/CGIBS/Diretoria-Executiva nº 13, de 30/11/2026. É atualização oficial de documentação técnica, não alteração da LC 214/2025 ou criação de retenção para aquisições públicas comuns.
+- **Alterações relevantes publicadas:** novo evento D-1122 para ajuste de crédito IBS/CBS; revisão da relação de deduções D-1121 e da Tabela 17; Tabela 12 passa a relacionar códigos de tributação às bases de cálculo; revisão da Tabela 11 com 41 códigos incluídos, 75 com número/alcance alterado e 12 com mesmo número e significado alterado; aperfeiçoamentos de D-1106 e D-2101; Anexo II passa a reunir 176 regras e 298 mensagens.
+- **Vigência técnica/transição:** para D-1106, períodos de novembro e dezembro de 2026 permanecem no XSD 1.0.0; XSD 1.0.1 será exigido para o período de janeiro/2027, com entrega até 15/02/2027. D-1121 e D-2102 têm primeiro período janeiro/2027 e entrega até 15/02/2027. Rendimentos de aplicações garantidoras só entram na base a partir de 01/01/2027, conforme arts. 319, § 5º, III, e 332, § 3º dos regulamentos IBS/CBS.
+- **Impacto IOC:** DeRE é declaração de regimes específicos. Não se deve presumir que a revisão de códigos, eventos ou plano de contas da DeRE seja obrigação do IOC apenas por ser adquirente de bens/serviços. Acompanhar somente se a Fiocruz/IOC estiver enquadrada como declarante ou tiver operação abrangida por regime específico. Não transportar códigos DeRE para o motor de retenções tradicionais.
+
+Fontes oficiais: [Comunicado RFB/CGIBS de 02/12/2026](https://www.gov.br/sped/pt-br/assuntos/comunicados/dere/dere-receita-federal-e-cgibs-publicam-a-versao-1-4-0-da-documentacao-tecnica-da-dere) e [manual DeRE v1.4.0](https://www.gov.br/sped/pt-br/assuntos/documentos-fiscais/dere/manuais-e-documentos-tecnicos/versao-atual-1/01-manual-usuario-dere-declaracao-de-regimes-especificos-v-1-4-0.pdf).
+
+### 9.3 Alíquotas e redutor de compras públicas — sem ato final novo confirmado
+
+Até 07/12/2026, nas fontes oficiais verificadas nesta rodada, não foi localizado ato do Senado que transforme os valores calculados pelo TCU (CBS de referência de 11,3% e redutor de 44,2%) em parâmetros finais para aplicação operacional. Permanecem como cálculo/encaminhamento técnico do TCU, não como parâmetro definitivo a ser inserido no motor. Não alterar alíquotas nem redutores de produção.
+
+Fonte: [TCU — cálculo de referência de 11,3% e redutor de 44,2%, notícia de 28/10/2026](https://portal.tcu.gov.br/imprensa/noticias/tcu-calcula-aliquota-de-referencia-de-113-para-novo-tributo-sobre-consumo).
+
+### 9.4 Resultado da verificação desta rodada
+
+- Não foi identificada, nesta rodada, publicação oficial nova que altere a EC 132/2023, a LC 214/2025 ou a LC 227/2026, nem ato final do Senado que confirme parâmetros operacionais de alíquota/redutor para compras públicas.
+- Houve atualização oficial relevante de cronograma (Ato nº 7/2026, detalhado acima) e de documentação técnica DeRE (versão 1.4.0, detalhada acima), incorporadas a esta especificação.
+- **Nenhuma alteração foi feita no motor de cálculo, em alíquotas, redutores ou parâmetros de produção.**
 
 ---
 **Aviso:** esta especificação é instrumento de desenvolvimento e controle. Não substitui parecer da Procuradoria/área jurídica, orientação da Receita Federal/CGIBS nem validação institucional da Fiocruz. Nenhum cálculo deve ser liberado para liquidação/pagamento sem revisão humana e confirmação dos atos normativos vigentes.
